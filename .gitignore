@@ -1,0 +1,5 @@
+node_modules/
+self-authoring-report.md
+self-authoring-backup.json
+*.log
+.DS_Store

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self Authoring</title>
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img class="mark" src="assets/icon.png" alt="" aria-hidden="true"><div><strong>Self Authoring</strong><small>Future Authoring, private and local</small></div></div>
+  <div class="top-actions">
+    <label class="theme-picker">Theme
+      <select id="themeSelect" aria-label="Change app theme and colour">
+        <option value="north-star">North Star Navy</option>
+        <option value="forest">Forest</option>
+        <option value="ember">Ember Sunset</option>
+        <option value="royal">Royal Purple</option>
+        <option value="ocean">Ocean Teal</option>
+        <option value="paper">Light Paper</option>
+      </select>
+    </label>
+    <button id="indexBtn" class="btn ghost" type="button">Index</button>
+    <button id="exportBtn" class="btn ghost" type="button">Export</button>
+    <button id="printBtn" class="btn ghost" type="button">Print report</button>
+  </div>
+</header>
+<div class="progress-wrap" aria-label="Progress"><div id="progressBar"></div></div>
+<div class="layout">
+  <aside id="indexPanel" class="index" aria-label="Exercise index"></aside>
+  <main class="main">
+    <section class="destiny" aria-label="Progress toward your North Star">
+      <div class="destiny-head">
+        <div><strong>Destiny</strong><small id="destinyLabel">Your path to the North Star</small></div>
+        <strong id="destinyPercent">0%</strong>
+      </div>
+      <svg id="destinySvg" viewBox="0 0 640 170" role="img" aria-label="Animated path from an open book to a North Star, moving as you write">
+        <path id="destinyTrack" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C520 52 550 42 592 34" fill="none" stroke="#d9e1e8" stroke-width="7" stroke-linecap="round"/>
+        <path id="destinyPath" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C520 52 550 42 592 34" fill="none" stroke="#d9a441" stroke-width="7" stroke-linecap="round"/>
+        <text x="18" y="162" class="destiny-book">📖</text>
+        <circle id="destinyTraveller" r="10" cx="42" cy="138" fill="#1455d9" stroke="#fff" stroke-width="3"/>
+        <g id="destinyStar" transform="translate(598 32)">
+          <path d="M0 -26 L6 -7 L26 0 L6 7 L0 26 L-6 7 L-26 0 L-6 -7 Z" fill="#d9a441"/>
+        </g>
+      </svg>
+      <div class="meters">
+        <div class="meter"><div class="meter-head"><span>Words written</span><strong id="wordMeterText">0</strong></div><div class="meter-bar"><div id="wordMeterBar"></div></div><small>Target 5,000 words across the whole exercise</small></div>
+        <div class="meter"><div class="meter-head"><span>Goals defined</span><strong id="goalMeterText">0 / 8</strong></div><div class="meter-bar"><div id="goalMeterBar"></div></div><small>Title and description for each goal</small></div>
+        <div class="meter"><div class="meter-head"><span>Goal strategy</span><strong id="strategyMeterText">0 / 40</strong></div><div class="meter-bar"><div id="strategyMeterBar"></div></div><small>Motives, impact, strategies, obstacles, monitoring</small></div>
+      </div>
+    </section>
+    <section id="stepCard" class="card" aria-live="polite"></section>
+    <nav class="navrow" aria-label="Exercise navigation">
+      <button id="prevBtn" class="btn secondary" type="button">Previous</button>
+      <span id="saveState" class="save-state" role="status">Saved on this device</span>
+      <button id="nextBtn" class="btn primary" type="button">Next</button>
+    </nav>
+    <p class="privacy">Private by design. Nothing is uploaded. Your writing is saved only in this browser on this laptop. Export a backup when you finish a stage.</p>
+  </main>
+</div>
+<input id="importFile" type="file" accept="application/json" hidden>
+<script src="js/app.js"></script>
+</body>
+</html>

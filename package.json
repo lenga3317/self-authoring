@@ -1,0 +1,1 @@
+{"description":"Private local Future Authoring / Self Authoring exercise system. No account, no upload, autosave on this device.","name":"self-authoring","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
