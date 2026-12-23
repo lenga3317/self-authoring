@@ -2,17 +2,20 @@
 
 ![Self Authoring icon](assets/icon.png)
 
-A private, local system for doing a Future Authoring style goal-setting exercise, built by Gome Samson Lenga.
+A private, local system for Past, Present and Future Authoring style reflective writing and goal setting, built by Gome Samson Lenga.
 
 ## What I did, and why
 
-I wanted to do the Self Authoring / Future Authoring exercise properly: write about my ideal future, write about a future to avoid, then break that future into specific goals and strategise about them.
+I wanted to do the Self Authoring exercise properly: first write my life story through the epochs and experiences that shaped me, then examine my virtues and faults in the present, then write about my ideal future, a future to avoid, and break that future into specific goals and strategies.
 
 The official program is a paid product. I had the exercise instructions in a Word document, but reading a document and typing answers in separate places was messy, easy to lose, and hard to resume. I also did not want my private writing sitting on someone else's server.
 
 So I built this instead, as a new project in Google Antigravity on my laptop:
 
-- A guided, step-by-step system for Stage 1 and Stage 2
+- A guided, step-by-step system for Past Authoring, Present Authoring, then Future Authoring Stage 1 and Stage 2
+- Present Authoring: Virtues and Faults across five personality domains, select 2 to 10 traits per domain, narrow to a final 6 to 9, rank them, then write a story, alternative outcome and guidelines for each
+- Past Authoring: seven epochs, up to six significant experiences per epoch, impact writing, ten turning points, and deeper analysis of each turning point
+- Existing saved writing is preserved when Past and Present Authoring are added: same local storage key, same answers and goals, with Past Authoring stored alongside them
 - Writing timers, 2 minutes for the opening questions, 15 minutes for the Ideal Future and Future to Avoid
 - Autosave on my own device only, no account, no upload, no tracking
 - A Destiny progress meter: words written, goals defined, and goal strategy completed, with an animated path from an open book to a North Star as you progress
@@ -26,11 +29,11 @@ I am sharing the code so other people can run it locally, learn from it, and do 
 
 ## Important note on the exercise
 
-This is my own implementation, inspired by the Future Authoring exercise structure. It is not the official Self Authoring Program, and it is not affiliated with or endorsed by its creators.
+This is my own implementation, inspired by the Self Authoring Suite created by Jordan B. Peterson, Daniel M. Higgins and Robert O. Pihl. Credit to them for the original work. This is not the official Self Authoring Program, and it is not affiliated with or endorsed by its creators.
 
 The Word document I worked from is **not** included in this repository, because that material is not mine to redistribute. If you want the official program, with its full instructions and research behind it, please support the creators and get it from the official Self Authoring site.
 
-The prompts in this code are short, functional questions written for this local system. Your answers are yours, and they never leave your device unless you export and share them yourself.
+The prompts and trait labels in this code are short, functional wording written for this local system. Your answers are yours, and they never leave your device unless you export and share them yourself.
 
 ## Run it
 
@@ -68,7 +71,25 @@ You can also open `index.html` directly in your browser, but stick to one method
 
 ## How the exercise works
 
-**Stage 1, day one**
+**Past Authoring, over several days**
+
+1. Divide your life into seven epochs
+2. In each epoch, describe at least four significant experiences, up to six, positive and negative
+3. Write how each experience shaped who you are today
+4. Choose ten turning points
+5. For each turning point, write how it came about and what it changed in your trust, hope, self-value and way of meeting the world
+6. Read the Past Authoring summary, export a backup, and sleep on it
+
+**Present Authoring, over one or two days**
+
+1. Virtues first: for extraversion, openness, conscientiousness, emotional stability and agreeableness, select 2 to 10 virtues that apply to you
+2. Narrow to a final 6 to 9 virtues and rank them
+3. For each virtue, write a short story, an alternative outcome, and guidelines for using it better
+4. Faults next, when you are steady enough for honest self-criticism: select 2 to 10 faults per domain, narrow to 6 to 9, rank them
+5. For each fault, write a short story, an alternative outcome, and guidelines for guarding against it
+6. Read the Present Authoring summary, export a backup, and sleep on it
+
+**Future Authoring Stage 1, day one**
 
 1. Eight opening questions: what you could do better, what to learn, habits, social life, leisure, family life, career, and qualities you admire
 2. Fifteen minutes writing your Ideal Future, continuously, without editing
@@ -77,7 +98,7 @@ You can also open `index.html` directly in your browser, but stick to one method
 
 Sleep before Stage 2 if you can.
 
-**Stage 2, day two**
+**Future Authoring Stage 2, day two**
 
 1. Title and describe your ideal future as a whole
 2. Break it into 8 specific goals, minimum 6
@@ -85,13 +106,15 @@ Sleep before Stage 2 if you can.
 4. For each goal, in priority order: motives, broad impact, detailed strategies, obstacles and solutions, and monitoring progress
 5. Future steps, final report, print or export
 
-Total time is about two and a half hours, over two or more days.
+Past Authoring can take up to four hours. Present Authoring takes about two to three hours across Virtues and Faults. Future Authoring takes about two and a half hours. Do the whole system over several days, sleeping between sessions when you can.
 
 ## Progress meters and the North Star
 
 - **Words written**, target 5,000 words across the whole exercise
 - **Goals defined**, out of 8
 - **Goal strategy**, out of 40 sections, 5 per goal
+- **Past Authoring**, percentage across epochs, experiences, impact writing and turning-point analysis
+- **Present Authoring**, percentage across Virtues and Faults selection, ranking and writing
 - **Destiny**, overall progress, animated as a traveller moving along a winding path from an open book toward a pulsing North Star
 
 ## Privacy
