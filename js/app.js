@@ -32,6 +32,7 @@ const PRESENT_TRAITS={"virtues":{"extraversion":["I bring energy to a party","I 
 let state = load();
 let stepIndex = Math.min(state.step || 0, 999);
 let timer = null, timerLeft = 0;
+let previousDestinyPct = null;
 
 function blankExperience(){ return {title:'',description:'',impact:'',critical:false,origins:'',effects:''}; }
 function blankPast(){ return {epochs:Array.from({length:7},()=>({title:'',experiences:Array.from({length:6},blankExperience)}))}; }
@@ -59,6 +60,7 @@ function normalizeState(saved){
   clean.order=Array.isArray(clean.order)&&clean.order.length===8?clean.order:[0,1,2,3,4,5,6,7];
   clean.past=normalizePast(saved&&saved.past);
   clean.present=normalizePresent(saved&&saved.present);
+  clean.review=normalizeReview(saved&&saved.review);
   if(saved&&!saved.stepId) clean.stepId=null;
   return clean;
 }
@@ -99,7 +101,20 @@ function normalizePresentModule(moduleName,source){
 function normalizePresent(present){
   return {virtues:normalizePresentModule('virtues',present&&present.virtues),faults:normalizePresentModule('faults',present&&present.faults)};
 }
-function blank(){ return {answers:{}, goals:Array.from({length:8},()=>({title:'',description:''})), order:[0,1,2,3,4,5,6,7], planTitle:'', planDescription:'', past:blankPast(), present:blankPresent(), step:0, stepId:'welcome', updated:null}; }
+
+function normalizeReview(review){
+  const clean={completedAt:null,entries:[]};
+  if(!review||typeof review!=='object') return clean;
+  clean.completedAt=typeof review.completedAt==='string'?review.completedAt:null;
+  clean.entries=(Array.isArray(review.entries)?review.entries:[]).filter(entry=>entry&&typeof entry==='object').map(entry=>({
+    date:typeof entry.date==='string'?entry.date:'',
+    wins:typeof entry.wins==='string'?entry.wins:'',
+    lessons:typeof entry.lessons==='string'?entry.lessons:'',
+    next:typeof entry.next==='string'?entry.next:''
+  }));
+  return clean;
+}
+function blank(){ return {answers:{}, goals:Array.from({length:8},()=>({title:'',description:''})), order:[0,1,2,3,4,5,6,7], planTitle:'', planDescription:'', past:blankPast(), present:blankPresent(), review:{completedAt:null,entries:[]}, step:0, stepId:'welcome', updated:null}; }
 function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s && s.answers && Array.isArray(s.goals)) return normalizeState(s); }catch(e){} return blank(); }
 function save(){ state.step=stepIndex; const current=steps()[stepIndex]; if(current) state.stepId=current.id; state.updated=new Date().toISOString(); localStorage.setItem(KEY,JSON.stringify(state)); const el=document.getElementById('saveState'); if(el) el.textContent='Saved on this device at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
 function pastExperiences(){
@@ -262,6 +277,7 @@ function steps(){
   });
   list.push({id:'future-steps',stage:'Finish',title:'Future Steps',type:'future'});
   list.push({id:'report',stage:'Finish',title:'Your Report',type:'report'});
+  list.push({id:'weekly-review',stage:'Finish',title:'Weekly Review',type:'review'});
   return list;
 }
 function isDone(step){
@@ -358,11 +374,22 @@ function reportHtml(stageOnly){
       strategize.forEach(([key,title])=>{ h+='<h3>'+esc(title)+'</h3>'+answerHtml(state.answers['goal'+gi+'-'+key]); });
     });
   }
+  if(state.review.completedAt) h+='<h2>North Star reached</h2><p>'+esc(new Date(state.review.completedAt).toLocaleDateString([], {day:'numeric',month:'long',year:'numeric'}))+'</p>';
+  if(state.review.entries.length){
+    h+='<h2>Weekly Reviews</h2>';
+    state.review.entries.forEach(entry=>{
+      h+='<h3>'+esc(entry.date||'Undated review')+'</h3>';
+      if(entry.wins) h+='<p><strong>What moved</strong></p>'+answerHtml(entry.wins);
+      if(entry.lessons) h+='<p><strong>What I learned</strong></p>'+answerHtml(entry.lessons);
+      if(entry.next) h+='<p><strong>Next week</strong></p>'+answerHtml(entry.next);
+    });
+  }
   return h+'</div>';
 }
 function answerHtml(v){ return v && v.trim() ? '<div class="answer">'+esc(v)+'</div>' : '<p class="empty">Not written yet.</p>'; }
 
-function updateMeters(){
+
+function progressStats(){
   const stageFields=[...stage1.map(x=>x[0]),'idealFuture','futureToAvoid'];
   const stageDone=stageFields.filter(f=>words(state.answers[f])>=20).length;
   const goalsDone=state.goals.filter(g=>g.title.trim()&&g.description.trim()).length;
@@ -373,10 +400,48 @@ function updateMeters(){
   totalWords+=pastWords()+presentWords();
   state.goals.forEach(g=>totalWords+=words(g.title)+words(g.description));
   totalWords+=words(state.planTitle)+words(state.planDescription);
+  state.review.entries.forEach(entry=>totalWords+=words(entry.wins)+words(entry.lessons)+words(entry.next));
   const past=pastProgress();
   const present=presentProgress();
   const overall=past.fraction*0.2+present.fraction*0.2+(stageDone/stageFields.length)*0.25+(goalsDone/8)*0.1+(strategyDone/40)*0.25;
-  const pct=Math.round(overall*100);
+  return {stageDone,stageTotal:stageFields.length,goalsDone,strategyDone,totalWords,past,present,overall,pct:Math.round(overall*100)};
+}
+function completionSummaryHtml(stats){
+  const topGoal=state.goals[state.order[0]];
+  const completed=state.review.completedAt?new Date(state.review.completedAt).toLocaleDateString([], {day:'numeric',month:'long',year:'numeric'}):'today';
+  return '<div class="completion-summary">'+
+    '<div><strong>'+stats.totalWords.toLocaleString()+'</strong><span>words written</span></div>'+
+    '<div><strong>'+Math.round(stats.past.fraction*100)+'%</strong><span>Past Authoring</span></div>'+
+    '<div><strong>'+Math.round(stats.present.fraction*100)+'%</strong><span>Present Authoring</span></div>'+
+    '<div><strong>'+stats.goalsDone+' / 8</strong><span>goals defined</span></div>'+
+    '<div><strong>'+stats.strategyDone+' / 40</strong><span>strategy sections</span></div>'+
+    '<div><strong>'+esc(completed)+'</strong><span>North Star reached</span></div>'+
+  '</div>'+
+  (state.planTitle?'<p class="lead">Your aim: <strong>'+esc(state.planTitle)+'</strong></p>':'')+
+  (topGoal&&topGoal.title?'<p>First goal: <strong>'+esc(topGoal.title)+'</strong></p>':'');
+}
+function showCompletionMoment(stats){
+  const overlay=document.getElementById('completionOverlay');
+  const summary=document.getElementById('completionSummary');
+  if(!overlay||!summary) return;
+  summary.innerHTML=completionSummaryHtml(stats);
+  overlay.hidden=false;
+  document.body.classList.add('completion-open');
+  const close=document.getElementById('completionClose');
+  if(close) close.focus();
+}
+function hideCompletionMoment(){
+  const overlay=document.getElementById('completionOverlay');
+  if(overlay) overlay.hidden=true;
+  document.body.classList.remove('completion-open');
+}
+function goToStep(id){
+  const index=steps().findIndex(step=>step.id===id);
+  if(index>=0){ stepIndex=index; hideCompletionMoment(); render(); }
+}
+function updateMeters(){
+  const stats=progressStats();
+  const {goalsDone,strategyDone,totalWords,past,present,overall,pct}=stats;
   const set=(id,text)=>{const el=document.getElementById(id); if(el) el.textContent=text;};
   const bar=(id,p)=>{const el=document.getElementById(id); if(el) el.style.width=Math.min(100,Math.round(p*100))+'%';};
   set('destinyPercent',pct+'%');
@@ -394,6 +459,15 @@ function updateMeters(){
     const point=path.getPointAtLength(len*overall);
     traveller.setAttribute('cx',point.x); traveller.setAttribute('cy',point.y);
   }
+  document.body.classList.toggle('destiny-complete',pct>=100);
+  if(pct>=100&&!state.review.completedAt){
+    state.review.completedAt=new Date().toISOString();
+    localStorage.setItem(KEY,JSON.stringify(state));
+    showCompletionMoment(stats);
+  } else if(previousDestinyPct!==null&&previousDestinyPct<100&&pct>=100){
+    showCompletionMoment(stats);
+  }
+  previousDestinyPct=pct;
 }
 function render(){
   const list=steps();
@@ -561,7 +635,28 @@ function render(){
       [state.order[rank],state.order[to]]=[state.order[to],state.order[rank]]; save(); render();
     });
   } else if(step.type==='future'){
-    card.innerHTML=h+'<p class="lead">Now concentrate on implementing your strategies, not endlessly questioning your goals.</p><ul><li>Review your performance for 10 to 20 minutes every week or two, no more.</li><li>Stick to the plan long enough to learn from it, then make better goals.</li><li>Repeat this exercise every four, six or twelve months as your situation changes.</li></ul><p>Export your report and keep it somewhere private.</p>'+videoCardHtml('finish')+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup</button></div>';
+    const stats=progressStats();
+    const completion=stats.pct>=100
+      ? '<section class="completion-panel"><div class="completion-star" aria-hidden="true">✦</div><h2>Destiny reached</h2><p>You wrote the past, faced the present, and specified a future. Now live it, and review weekly.</p>'+completionSummaryHtml(stats)+'<div class="actions"><button class="btn primary" type="button" data-go-review>Start weekly review</button><button class="btn secondary" type="button" onclick="exportMarkdown()">Export report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup</button></div></section>'
+      : '<section class="completion-panel incomplete"><h2>'+stats.pct+'% to your North Star</h2><p>Past '+Math.round(stats.past.fraction*100)+'%, Present '+Math.round(stats.present.fraction*100)+'%, Future writing '+stats.stageDone+' / '+stats.stageTotal+', goals '+stats.goalsDone+' / 8, strategy '+stats.strategyDone+' / 40.</p></section>';
+    card.innerHTML=h+completion+'<p class="lead">Now concentrate on implementing your strategies, not endlessly questioning your goals.</p><ul><li>Review your performance for 10 to 20 minutes every week or two, no more.</li><li>Stick to the plan long enough to learn from it, then make better goals.</li><li>Repeat this exercise every four, six or twelve months as your situation changes.</li></ul><p>Export your report and keep it somewhere private.</p>'+videoCardHtml('finish')+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup</button></div>';
+    const reviewButton=card.querySelector('[data-go-review]');
+    if(reviewButton) reviewButton.onclick=()=>goToStep('weekly-review');
+  } else if(step.type==='review'){
+    const today=new Date().toISOString().slice(0,10);
+    const entries=state.review.entries.slice().reverse().map(entry=>'<article class="review-entry"><h3>'+esc(entry.date||'Undated review')+'</h3>'+(entry.wins?'<p><strong>What moved</strong></p>'+answerHtml(entry.wins):'')+(entry.lessons?'<p><strong>What I learned</strong></p>'+answerHtml(entry.lessons):'')+(entry.next?'<p><strong>Next week</strong></p>'+answerHtml(entry.next):'')+'</article>').join('');
+    card.innerHTML=h+'<p class="lead">Ten to twenty minutes, once a week. Judge the plan by what happened, not by mood.</p>'+
+      '<label for="reviewDate">Review date</label><input id="reviewDate" type="date" value="'+today+'">'+
+      '<label for="reviewWins">What moved toward the North Star?</label><textarea id="reviewWins" placeholder="Concrete progress, however small."></textarea>'+
+      '<label for="reviewLessons">What did reality teach you?</label><textarea id="reviewLessons" placeholder="Obstacles, mistakes, surprises, evidence."></textarea>'+
+      '<label for="reviewNext">What is the next week for?</label><textarea id="reviewNext" placeholder="One to three actions tied to your highest goals."></textarea>'+
+      '<div class="actions"><button class="btn primary" type="button" id="saveReviewBtn">Save weekly review</button></div>'+
+      '<h2>Previous reviews</h2>'+(entries||'<p class="empty">No weekly reviews yet.</p>');
+    document.getElementById('saveReviewBtn').onclick=()=>{
+      const entry={date:document.getElementById('reviewDate').value,wins:document.getElementById('reviewWins').value.trim(),lessons:document.getElementById('reviewLessons').value.trim(),next:document.getElementById('reviewNext').value.trim()};
+      if(!entry.wins&&!entry.lessons&&!entry.next){ alert('Write at least one part of the review first.'); return; }
+      state.review.entries.push(entry); save(); render();
+    };
   } else if(step.type==='report'){
     card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, or export it as Markdown.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
   }
@@ -620,6 +715,16 @@ function markdown(){
     out+='\n## Goal '+(rank+1)+': '+(g.title||'Untitled')+'\n\n'+(g.description||'')+'\n';
     strategize.forEach(([key,title])=>{ out+='\n### '+title+'\n\n'+(state.answers['goal'+gi+'-'+key]||'_Not written yet._')+'\n'; });
   });
+  if(state.review.completedAt) out+='\n## North Star reached\n\n'+state.review.completedAt.slice(0,10)+'\n';
+  if(state.review.entries.length){
+    out+='\n## Weekly Reviews\n';
+    state.review.entries.forEach(entry=>{
+      out+='\n### '+(entry.date||'Undated review')+'\n';
+      if(entry.wins) out+='\n**What moved**\n\n'+entry.wins+'\n';
+      if(entry.lessons) out+='\n**What I learned**\n\n'+entry.lessons+'\n';
+      if(entry.next) out+='\n**Next week**\n\n'+entry.next+'\n';
+    });
+  }
   return out;
 }
 window.exportMarkdown=()=>download('self-authoring-report.md',markdown(),'text/markdown');
@@ -666,6 +771,14 @@ function resolveStepIndex(){
   stepIndex=Math.min(Math.max(legacy+(legacy>0?38:0),0),list.length-1);
 }
 resolveStepIndex();
+
+const completionClose=document.getElementById('completionClose');
+if(completionClose) completionClose.onclick=hideCompletionMoment;
+const completionExport=document.getElementById('completionExport');
+if(completionExport) completionExport.onclick=()=>{ hideCompletionMoment(); window.exportMarkdown(); };
+const completionReview=document.getElementById('completionReview');
+if(completionReview) completionReview.onclick=()=>goToStep('weekly-review');
+document.addEventListener('keydown',event=>{ if(event.key==='Escape') hideCompletionMoment(); });
 
 /* Theme picker: saved on this device, applies to the whole app */
 (function initTheme(){

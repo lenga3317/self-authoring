@@ -40,6 +40,10 @@
         <path id="destinyPath" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C520 52 550 42 592 34" fill="none" stroke="#d9a441" stroke-width="7" stroke-linecap="round"/>
         <text x="18" y="162" class="destiny-book">📖</text>
         <circle id="destinyTraveller" r="10" cx="42" cy="138" fill="#1455d9" stroke="#fff" stroke-width="3"/>
+        <g id="destinyRays" transform="translate(598 32)" aria-hidden="true">
+          <circle r="34" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="4 8"/>
+          <path d="M0 -44 V-34 M0 34 V44 M-44 0 H-34 M34 0 H44 M-31 -31 L-24 -24 M24 24 L31 31 M31 -31 L24 -24 M-24 24 L-31 31" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/>
+        </g>
         <g id="destinyStar" transform="translate(598 32)">
           <path d="M0 -26 L6 -7 L26 0 L6 7 L0 26 L-6 7 L-26 0 L-6 -7 Z" fill="#d9a441"/>
         </g>
@@ -60,6 +64,21 @@
     </nav>
     <p class="privacy">Private by design. Nothing you write is uploaded. Your writing is saved only in this browser on this laptop. Context videos load from YouTube only when you press play. Export a backup when you finish a stage.</p>
   </main>
+</div>
+<div id="completionOverlay" class="completion-overlay" role="dialog" aria-modal="true" aria-labelledby="completionTitle" hidden>
+  <div class="completion-burst" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+  <section class="completion-card">
+    <div class="completion-star" aria-hidden="true">✦</div>
+    <p class="video-eyebrow">Destiny 100%</p>
+    <h2 id="completionTitle">You reached the North Star</h2>
+    <p>You wrote the past, faced the present, and specified a future. Now live it, and review weekly.</p>
+    <div id="completionSummary"></div>
+    <div class="actions">
+      <button id="completionReview" class="btn primary" type="button">Start weekly review</button>
+      <button id="completionExport" class="btn secondary" type="button">Export report</button>
+      <button id="completionClose" class="btn ghost" type="button">Close</button>
+    </div>
+  </section>
 </div>
 <input id="importFile" type="file" accept="application/json" hidden>
 <script src="js/app.js"></script>

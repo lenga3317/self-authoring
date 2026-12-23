@@ -99,3 +99,31 @@ textarea.past-text{min-height:170px}
 .video-note{font-size:14px;margin-bottom:0}
 @media(max-width:760px){.video-card{padding:16px}.video-card blockquote{font-size:18px}}
 @media print{.video-card{display:none!important}}
+
+/* Completion moment */
+#destinyRays{opacity:0;transform-origin:598px 32px;transition:opacity .6s ease}
+body.destiny-complete #destinyRays{opacity:1;animation:raysTurn 14s linear infinite}
+body.destiny-complete #destinyStar{animation:starComplete 1.6s ease-in-out infinite}
+@keyframes raysTurn{to{transform:translate(598px,32px) rotate(360deg)}}
+@keyframes starComplete{0%,100%{opacity:1;filter:drop-shadow(0 0 10px rgba(242,193,78,.9))}50%{opacity:1;filter:drop-shadow(0 0 26px rgba(242,193,78,1))}}
+.completion-panel{border:1px solid #e7c66a;background:linear-gradient(180deg,#fff8df,#fff);border-radius:18px;padding:22px;margin:22px 0;text-align:center}
+.completion-panel.incomplete{text-align:left;background:var(--soft);border-color:var(--line)}
+.completion-star{font-size:54px;line-height:1;color:#d9a441;text-shadow:0 0 24px rgba(242,193,78,.75)}
+.completion-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0;text-align:left}
+.completion-summary div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.completion-summary strong{display:block;font-size:22px;line-height:1.2}
+.completion-summary span{color:var(--muted);font-size:14px}
+.completion-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(5,12,32,.72);backdrop-filter:blur(5px)}
+.completion-overlay[hidden]{display:none!important}
+.completion-card{position:relative;max-width:760px;width:100%;max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:24px;padding:30px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.35);animation:completionIn .55s ease both}
+.completion-card h2{font-size:36px;line-height:1.15;margin:8px 0}
+.completion-card .actions{justify-content:center}
+@keyframes completionIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.completion-burst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.completion-burst span{position:absolute;left:50%;top:50%;color:#f2c14e;font-size:28px;animation:burstOut 1.5s ease-out both}
+.completion-burst span:nth-child(1){--x:-38vw;--y:-34vh}.completion-burst span:nth-child(2){--x:-18vw;--y:-42vh;animation-delay:.08s}.completion-burst span:nth-child(3){--x:16vw;--y:-40vh;animation-delay:.16s}.completion-burst span:nth-child(4){--x:38vw;--y:-30vh;animation-delay:.24s}.completion-burst span:nth-child(5){--x:-40vw;--y:30vh;animation-delay:.32s}.completion-burst span:nth-child(6){--x:-15vw;--y:42vh;animation-delay:.4s}.completion-burst span:nth-child(7){--x:18vw;--y:40vh;animation-delay:.48s}.completion-burst span:nth-child(8){--x:40vw;--y:28vh;animation-delay:.56s}
+@keyframes burstOut{from{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0)}35%{opacity:1}to{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.5) rotate(180deg)}}
+.review-entry{border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;background:#fff}
+@media(max-width:760px){.completion-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.completion-card{padding:22px}.completion-card h2{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.completion-burst{display:none}.completion-card,body.destiny-complete #destinyRays,body.destiny-complete #destinyStar{animation:none}}
+@media print{.completion-overlay{display:none!important}}

@@ -23,6 +23,8 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - A final report I can print or export as Markdown, plus a JSON backup I can import later
 - A desktop shortcut on Windows, so I double-click and write, no terminal needed
 - Context videos where they help: an introductory video and significance section on the welcome page, then selected Self Authoring playlist clips before Past, Present, Virtues, Faults, Ideal Future, Future to Avoid, goal planning, prioritising and implementation, each with a short attributed quote. Videos load from YouTube only when you press play, so writing stays private and data is not spent on pages you skip
+- Completion moment at Destiny 100%: the North Star gains rotating rays, a starburst summary shows words, Past, Present, goals and strategy, with export and weekly review actions. The completion date is saved with your writing
+- Weekly Review page: date, what moved, what reality taught you, and next week actions. Reviews are saved locally and included in report and Markdown export
 - Theme picker: North Star Navy, Forest, Ember Sunset, Royal Purple, Ocean Teal and Light Paper, saved on your device
 - A designed icon: an open book, a winding path, and a compass star to aim at
 
