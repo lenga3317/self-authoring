@@ -162,6 +162,46 @@ function presentProgress(){
   return {virtues,faults,fraction:(virtues.fraction+faults.fraction)/2};
 }
 
+
+const CONTEXT_VIDEOS={
+  welcome:{id:'qa9u5t3C0AI',title:'Intro to SelfAuthoring',channel:'Jordan B Peterson',duration:'8:48',why:'Start here. This explains the whole suite and why writing your past, present and future is not journaling for its own sake. It is how you find where you are, what you are made of, and where you are going.',quote:'You aren’t going to hit something unless you aim at it.',quoteSource:'Jordan B. Peterson'},
+  past:{id:'dcfNwx5vfR0',title:'The Psychological Benefits of Writing About Past Trauma',channel:'Tammy Peterson',duration:'6:46',why:'Watch before Past Authoring if old memories still carry charge. The point is not to relive them. It is to understand them well enough that they stop running you.',quote:'There’s only one reason you remember the past: to be prepared for the future.',quoteSource:'Jordan B. Peterson'},
+  present:{id:'w4jiLIzTAa0',title:'Overcome anxiety: Articulate your rationale, quell your doubts',channel:'Big Think',duration:'4:55',why:'This connects all three parts: learn from the past, name your virtues and faults in the present, then build a future with reasons strong enough to survive doubt.',quote:'You have to articulate your rationale so that you can quell your doubts.',quoteSource:'Jordan B. Peterson, Big Think'},
+  virtues:{id:'Mi68ZAD_Ggs',title:'Plan a Life You’d Like to Have',channel:'Jordan B Peterson Clips',duration:'11:09',why:'Use this before Virtues. Your strengths are not decorations. They are tools for building aims you actually value.',quote:'Set up some aims for yourself, goals that you actually value.',quoteSource:'Jordan B. Peterson'},
+  faults:{id:'VMtPvwDM3wM',title:'Self Authoring Program as a Tool of Action',channel:'Choose Truth',duration:'6:56',why:'Use this before Faults. Naming a fault is only useful if it becomes action: a guardrail, a habit, a different choice next time.',quote:'Meaning is proportionate to the adoption of responsibility.',quoteSource:'Jordan B. Peterson'},
+  ideal:{id:'zMKVrO_kcWc',title:'Have a Vision of Your Future',channel:'Tammy Peterson',duration:'3:36',why:'Watch before the Ideal Future. Give yourself permission to want a good life, then specify it clearly enough to aim at.',quote:'You can have what you want, but you have to specify it.',quoteSource:'Jordan B. Peterson'},
+  avoid:{id:'LGuqEGUIp3g',title:'How the Self Authoring Program Works',channel:'Jordan B Peterson Clips',duration:'3:53',why:'Watch before A Future to Avoid. This is the other half of motivation: not only somewhere good to go, but somewhere bad you refuse to end up.',quote:'What particular corner of hell are you occupying?',quoteSource:'Jordan B. Peterson'},
+  plan:{id:'scjbU1DodII',title:'How far into the future should you look?',channel:'Jordan B Peterson Clips',duration:'3:09',why:'Use this when titling your ideal future. Three to five years is far enough to matter, close enough to plan.',quote:'Specify your goals.',quoteSource:'Jordan B. Peterson'},
+  prioritise:{id:'8xafN24159A',title:'Starting a Relationship With Your Future Self',channel:'Bite-sized Philosophy',duration:'6:59',why:'Use this while prioritising. Rank goals as if your future self is a real person depending on the choices you make now.',quote:'If you can think and speak and write, you are absolutely deadly.',quoteSource:'Jordan B. Peterson'},
+  finish:{id:'QctT0Oc_uQQ',title:'Growing Up and Being Useful is The New Counterculture',channel:'Bite-sized Philosophy',duration:'12:22',why:'Watch at the end, before implementation. A viable future makes responsibility meaningful instead of merely heavy.',quote:'Meaning is proportionate to the adoption of responsibility.',quoteSource:'Jordan B. Peterson'}
+};
+function videoCardHtml(key){
+  const video=CONTEXT_VIDEOS[key];
+  if(!video) return '';
+  return '<section class="video-card" aria-label="Context video">'+
+    '<div class="video-eyebrow">Watch in context · '+esc(video.duration)+'</div>'+
+    '<h2>'+esc(video.title)+'</h2>'+
+    '<p class="muted">'+esc(video.channel)+'</p>'+
+    '<p>'+esc(video.why)+'</p>'+
+    '<blockquote>“'+esc(video.quote)+'”<cite>'+esc(video.quoteSource)+'</cite></blockquote>'+
+    '<div class="video-frame" data-video-frame="'+esc(video.id)+'">'+
+      '<button class="btn primary" type="button" data-load-video="'+esc(video.id)+'" data-video-title="'+esc(video.title)+'">Play video here</button>'+
+      '<a class="btn secondary" href="https://www.youtube.com/watch?v='+esc(video.id)+'" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>'+
+    '</div>'+
+    '<p class="muted video-note">Video loads from YouTube only when you press play. Your writing stays on this device.</p>'+
+  '</section>';
+}
+function bindVideoCards(){
+  document.querySelectorAll('[data-load-video]').forEach(button=>{
+    button.onclick=()=>{
+      const frame=button.closest('[data-video-frame]');
+      if(!frame) return;
+      const id=button.dataset.loadVideo;
+      frame.innerHTML='<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" title="'+esc(button.dataset.videoTitle||'Context video')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    };
+  });
+}
+
 function steps(){
   const list=[];
   list.push({id:'welcome',stage:'Start',title:'Self Authoring',type:'intro'});
@@ -371,6 +411,8 @@ function render(){
      '<p>This system now holds Past, Present and Future Authoring together. First, write your life story. Then examine your virtues and faults as they are now. Then write your ideal future, a future to avoid, and the goals and strategies that follow.</p>'+
      '<p>Take it over several days. Past Authoring can take up to four hours, Present Authoring about two to three hours across Virtues and Faults, and Future Authoring about two and a half. Sleep between sessions when you can, and take 5 to 10 minute breaks when you need them.</p>'+
     '<p>Write privately and honestly. Brainstorm without criticising yourself. Grammar and spelling do not matter yet.</p>'+
+    '<h2>Why this exercise matters</h2><p>Past Authoring tells the truth about where you came from. Present Authoring names the virtues you can build on and the faults that can pull you down. Future Authoring gives you a specified aim and a future to avoid, then turns both into goals and strategies. Together they replace vague guilt and vague hope with a written map.</p>'+
+    videoCardHtml('welcome')+
     '<div class="actions"><button class="btn secondary" type="button" id="importBtn">Import a backup</button><button class="btn danger" type="button" id="resetBtn">Start again, delete saved writing</button></div>';
     card.innerHTML=h;
     document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
@@ -379,7 +421,7 @@ function render(){
     card.innerHTML=h+'<p class="lead">Understand where you have been, so the future you choose is built on the truth of your life.</p>'+
     '<p>Divide your life into seven epochs. In each one, describe the experiences that mattered, good and bad. Then look at how they shaped you, choose ten turning points, and examine those more deeply.</p>'+
     '<div class="prompt">Write as if remembering, not performing. Let scenes and images come. Be honest, take your time, and stop for the day if it becomes overwhelming. This is reflection, not therapy. If writing leaves you in serious distress, pause and speak to someone you trust or a qualified professional.</div>'+
-    '<p class="muted">Acknowledgement: this independent system was inspired by the Self Authoring Suite created by Jordan B. Peterson, Daniel M. Higgins and Robert O. Pihl. It is not affiliated with or endorsed by them.</p>';
+    '<p class="muted">Acknowledgement: this independent system was inspired by the Self Authoring Suite created by Jordan B. Peterson, Daniel M. Higgins and Robert O. Pihl. It is not affiliated with or endorsed by them.</p>'+videoCardHtml('past');
   } else if(step.type==='pastEpochs'){
     let rows=state.past.epochs.map((epoch,i)=>'<div class="past-row"><label for="epoch-'+i+'">Epoch '+(i+1)+'</label><input id="epoch-'+i+'" type="text" data-epoch-title="'+i+'" placeholder="A name for this period of your life" value="'+esc(epoch.title)+'"></div>').join('');
     card.innerHTML=h+'<div class="prompt">Name seven periods that represent your life so far. They can be short or long. Give a crowded period its own epoch rather than forcing unlike years together.</div>'+rows;
@@ -419,13 +461,13 @@ function render(){
   } else if(step.type==='presentIntro'){
     card.innerHTML=h+'<p class="lead">Past tells you how you got here. Present tells you what you are working with now.</p>'+
     '<p>You will examine five sides of personality: extraversion, openness, conscientiousness, emotional stability and agreeableness. First the virtues, then the faults. Every trait has a useful side and a dangerous extreme. The aim is not to label yourself. The aim is to see yourself clearly enough to act better.</p>'+
-    '<div class="prompt">Do Virtues in any mood. Do Faults when you are steady enough for honest self-criticism. If you are feeling very low, stop after Virtues and return to Faults on a better day.</div>';
+    '<div class="prompt">Do Virtues in any mood. Do Faults when you are steady enough for honest self-criticism. If you are feeling very low, stop after Virtues and return to Faults on a better day.</div>'+videoCardHtml('present');
   } else if(step.type==='presentModuleIntro'){
     const virtues=step.module==='virtues';
     card.innerHTML=h+'<p class="lead">'+(virtues?'Find the strengths you can build on.':'Find the faults that most interfere with your life.')+'</p>'+
     '<p>For each of the five personality domains, select 2 to 10 '+(virtues?'virtues':'faults')+' that apply to you. Be generous at first. You will narrow the list, rank what remains, then write about each final '+(virtues?'virtue':'fault')+': a story, a better alternative, and guidelines for improvement.</p>'+
     '<p>Recommended final list: 6 to 9. Each one asks for about 10 minutes of writing across its three sections.</p>'+
-    (virtues?'':'<div class="prompt">Faults is self-criticism with a purpose. Be exact, not cruel. If today is a bad day, pause here and come back steadier.</div>');
+    (virtues?'':'<div class="prompt">Faults is self-criticism with a purpose. Be exact, not cruel. If today is a bad day, pause here and come back steadier.</div>')+videoCardHtml(step.module);
   } else if(step.type==='presentSelect'){
     const domain=PRESENT_DOMAINS.find(item=>item[0]===step.domain);
     const selected=state.present[step.module].selected[step.domain];
@@ -495,11 +537,11 @@ function render(){
     const present=presentProgress();
     card.innerHTML=h+'<p class="lead">Strengths to build on. Faults to guard against. Both written plainly.</p><p>Virtues '+Math.round(present.virtues.fraction*100)+'% complete. Faults '+Math.round(present.faults.fraction*100)+'% complete.</p><p>Sleep on it before Future Authoring if you can. Your goals should use your virtues and protect you from your faults.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export full report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button></div><div class="report">'+presentReportHtml()+'</div>';
   } else if(step.type==='write'){
-    card.innerHTML=h+writeHtml(step); bindWrite(step);
+    card.innerHTML=h+(step.id==='ideal'?videoCardHtml('ideal'):step.id==='avoid'?videoCardHtml('avoid'):'')+writeHtml(step); bindWrite(step);
   } else if(step.type==='summary1'){
     card.innerHTML=h+'<p class="lead">Stage 1 is complete when the Ideal Future and Future to Avoid are written. Read this summary, export a backup, then sleep before Stage 2 if you can.</p><div class="actions"><button class="btn secondary" type="button" onclick="exportMarkdown()">Export Stage 1 report</button></div>'+reportHtml(true);
   } else if(step.type==='plan'){
-    card.innerHTML=h+'<div class="prompt">'+esc(step.prompt)+'</div><label for="planTitle">Goal title for your ideal future</label><input id="planTitle" type="text" placeholder="My Ideal Future" value="'+esc(state.planTitle)+'"><label for="planDesc">Brief description</label><textarea id="planDesc" placeholder="Summarise your ambitions in a few sentences.">'+esc(state.planDescription)+'</textarea>';
+    card.innerHTML=h+'<div class="prompt">'+esc(step.prompt)+'</div>'+videoCardHtml('plan')+'<label for="planTitle">Goal title for your ideal future</label><input id="planTitle" type="text" placeholder="My Ideal Future" value="'+esc(state.planTitle)+'"><label for="planDesc">Brief description</label><textarea id="planDesc" placeholder="Summarise your ambitions in a few sentences.">'+esc(state.planDescription)+'</textarea>';
     const a=document.getElementById('planTitle'),b=document.getElementById('planDesc');
     a.oninput=()=>{state.planTitle=a.value;save();}; b.oninput=()=>{state.planDescription=b.value;save();}; a.focus();
   } else if(step.type==='goal'){
@@ -512,18 +554,18 @@ function render(){
       const g=state.goals[gi];
       return '<div class="goal-row"><span class="rank">'+(rank+1)+'</span><div class="grow"><strong>'+esc(g.title||('Goal '+(gi+1)+' untitled'))+'</strong><small>'+esc(g.description||'')+'</small></div><button class="icon-btn" type="button" data-move="-1" data-rank="'+rank+'" aria-label="Move up">↑</button><button class="icon-btn" type="button" data-move="1" data-rank="'+rank+'" aria-label="Move down">↓</button></div>';
     }).join('');
-    card.innerHTML=h+'<div class="prompt">'+esc(step.prompt)+'</div>'+rows;
+    card.innerHTML=h+'<div class="prompt">'+esc(step.prompt)+'</div>'+videoCardHtml('prioritise')+rows;
     card.querySelectorAll('[data-move]').forEach(btn=>btn.onclick=()=>{
       const rank=+btn.dataset.rank, to=rank+(+btn.dataset.move);
       if(to<0||to>=state.order.length) return;
       [state.order[rank],state.order[to]]=[state.order[to],state.order[rank]]; save(); render();
     });
   } else if(step.type==='future'){
-    card.innerHTML=h+'<p class="lead">Now concentrate on implementing your strategies, not endlessly questioning your goals.</p><ul><li>Review your performance for 10 to 20 minutes every week or two, no more.</li><li>Stick to the plan long enough to learn from it, then make better goals.</li><li>Repeat this exercise every four, six or twelve months as your situation changes.</li></ul><p>Export your report and keep it somewhere private.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup</button></div>';
+    card.innerHTML=h+'<p class="lead">Now concentrate on implementing your strategies, not endlessly questioning your goals.</p><ul><li>Review your performance for 10 to 20 minutes every week or two, no more.</li><li>Stick to the plan long enough to learn from it, then make better goals.</li><li>Repeat this exercise every four, six or twelve months as your situation changes.</li></ul><p>Export your report and keep it somewhere private.</p>'+videoCardHtml('finish')+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup</button></div>';
   } else if(step.type==='report'){
     card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, or export it as Markdown.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
   }
-  renderIndex(); save(); updateMeters();
+  bindVideoCards(); renderIndex(); save(); updateMeters();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderIndex(){
