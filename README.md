@@ -1,8 +1,20 @@
 # Self Authoring
 
-![Self Authoring icon](assets/icon.png)
+**Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
-A private, local system for Past, Present and Future Authoring style reflective writing and goal setting, built by Gome Samson Lenga.
+[![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-1455d9?style=for-the-badge)](https://lenga3317.github.io/self-authoring/)
+[![Download v1.0](https://img.shields.io/badge/Download_v1.0-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
+
+![Self Authoring app preview](assets/screenshot.png)
+
+Built by Gome Samson Lenga. Write your past, face your present, specify your future, then review weekly and live it.
+
+## Quick start
+
+- **Try it now:** open the [live demo](https://lenga3317.github.io/self-authoring/). Writing saves in that browser on that device.
+- **Run it locally:** download the [latest release](https://github.com/lenga3317/self-authoring/releases/latest), unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
+- **Keep your writing safe:** export a JSON backup after each stage. Clearing browser site data deletes local writing.
 
 ## What I did, and why
 
@@ -135,6 +147,8 @@ Past Authoring can take up to four hours. Present Authoring takes about two to t
 - `js/app.js` exercise steps, autosave, timers, meters, North Star animation, report, export
 - `server.js` tiny Node static server, no dependencies, port 3001
 - `assets/icon.png`, `assets/self-authoring.ico` designed icon
+- `assets/screenshot.png` app preview for this README
+- `assets/social-preview.png` 1280x640 link preview image
 - `Start-SelfAuthoring.ps1`, `Start Self Authoring.bat` Windows launcher, no npm typing needed
 
 ## Tech
