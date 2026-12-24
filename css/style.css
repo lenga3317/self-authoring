@@ -45,11 +45,14 @@ textarea{min-height:220px;resize:vertical;font-size:17px}textarea.tall{min-heigh
 .destiny-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .destiny-head strong{font-size:20px}.destiny-head small{display:block;color:#c7d4f2}
 #destinyPercent{font-size:30px;color:#f2c14e}
-#destinySvg{width:100%;height:auto;display:block}
+#destinySvg{width:100%;height:auto;display:block;overflow:visible}
 .destiny-book{font-size:28px}
 #destinyTraveller{transition:cx .8s ease,cy .8s ease;filter:drop-shadow(0 0 8px rgba(242,193,78,.9))}
-#destinyStar{transform-origin:598px 32px;animation:starPulse 2.4s ease-in-out infinite}
-@keyframes starPulse{0%,100%{opacity:.75}50%{opacity:1;filter:drop-shadow(0 0 14px rgba(242,193,78,.95))}}
+/* North Star grows and glows with Destiny progress, set in updateMeters. */
+#destinyStar{transition:transform .8s ease,filter .8s ease,opacity .8s ease}
+#destinyHalo{transform-box:fill-box;transform-origin:center;transition:opacity .8s ease}
+#destinySvg.star-milestone #destinyHalo{animation:haloPulse .9s ease-out 1}
+@keyframes haloPulse{0%{transform:scale(1)}45%{transform:scale(1.45)}100%{transform:scale(1)}}
 .meters{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:6px}
 .meter small{color:#c7d4f2}
 .meter-head{display:flex;justify-content:space-between;gap:10px;font-weight:650}
@@ -103,10 +106,10 @@ textarea.past-text{min-height:170px}
 @media print{.video-card{display:none!important}}
 
 /* Completion moment */
-#destinyRays{opacity:0;transform-origin:598px 32px;transition:opacity .6s ease}
+#destinyRays{opacity:0;transition:opacity .8s ease,transform .8s ease}
 body.destiny-complete #destinyRays{opacity:1;animation:raysTurn 14s linear infinite}
 body.destiny-complete #destinyStar{animation:starComplete 1.6s ease-in-out infinite}
-@keyframes raysTurn{to{transform:translate(598px,32px) rotate(360deg)}}
+@keyframes raysTurn{from{transform:translate(596px,40px) rotate(0deg)}to{transform:translate(596px,40px) rotate(360deg)}}
 @keyframes starComplete{0%,100%{opacity:1;filter:drop-shadow(0 0 10px rgba(242,193,78,.9))}50%{opacity:1;filter:drop-shadow(0 0 26px rgba(242,193,78,1))}}
 .completion-panel{border:1px solid #e7c66a;background:linear-gradient(180deg,#fff8df,#fff);border-radius:18px;padding:22px;margin:22px 0;text-align:center}
 .completion-panel.incomplete{text-align:left;background:var(--soft);border-color:var(--line)}
@@ -127,7 +130,7 @@ body.destiny-complete #destinyStar{animation:starComplete 1.6s ease-in-out infin
 @keyframes burstOut{from{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0)}35%{opacity:1}to{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.5) rotate(180deg)}}
 .review-entry{border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;background:#fff}
 @media(max-width:760px){.completion-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.completion-card{padding:22px}.completion-card h2{font-size:30px}}
-@media(prefers-reduced-motion:reduce){.completion-burst{display:none}.completion-card,body.destiny-complete #destinyRays,body.destiny-complete #destinyStar{animation:none}}
+@media(prefers-reduced-motion:reduce){.completion-burst{display:none}.completion-card,body.destiny-complete #destinyRays,body.destiny-complete #destinyStar,#destinySvg.star-milestone #destinyHalo{animation:none}#destinyStar,#destinyRays,#destinyHalo{transition:none}}
 @media print{.completion-overlay{display:none!important}}
 
 /* Backup reminder, multi-tab warning, search, undo */
@@ -241,6 +244,8 @@ button,a,input,textarea,select,[tabindex]{scroll-margin-top:150px}
 .picker-label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-weight:650}
 .theme-picker select{height:44px;min-height:44px}
 #indexBtn[aria-expanded="true"]{background:var(--soft);border-color:var(--accent);color:var(--text)}
+#soundBtn[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--text)}
+#soundBtn[aria-pressed="false"]{color:var(--muted)}
 #indexBtn[aria-expanded="false"]{background:transparent}
 .navrow .btn{min-width:132px}
 .navrow #nextBtn{min-width:148px;padding-inline:22px}
@@ -293,7 +298,10 @@ button,a,input,textarea,select,[tabindex]{scroll-margin-top:150px}
 @media(forced-colors:active){
   .btn-icon{forced-color-adjust:auto}
   .header-group{border-left-color:CanvasText}
-  #indexBtn[aria-expanded="true"]{outline:2px solid Highlight;outline-offset:1px}
+  #indexBtn[aria-expanded="true"],#soundBtn[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:1px}
+  #destinyStar path{fill:Highlight}
+  #destinyHalo{display:none}
+  #destinyRays circle,#destinyRays path{stroke:CanvasText}
   .btn:active,.icon-btn:active{outline:2px solid Highlight}
 }
 

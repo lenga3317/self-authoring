@@ -78,6 +78,7 @@
           <option value="xlarge">Extra large</option>
         </select>
       </label>
+      <button id="soundBtn" class="btn ghost" type="button" aria-pressed="true" aria-label="Sound">Sound</button>
     </div>
   </div>
 </header>
@@ -96,11 +97,12 @@
         <path id="destinyPath" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C520 52 550 42 592 34" fill="none" stroke="#d9a441" stroke-width="7" stroke-linecap="round"/>
         <text x="18" y="162" class="destiny-book">📖</text>
         <circle id="destinyTraveller" r="10" cx="42" cy="138" fill="#1455d9" stroke="#fff" stroke-width="3"/>
-        <g id="destinyRays" transform="translate(598 32)" aria-hidden="true">
-          <circle r="34" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="4 8"/>
-          <path d="M0 -44 V-34 M0 34 V44 M-44 0 H-34 M34 0 H44 M-31 -31 L-24 -24 M24 24 L31 31 M31 -31 L24 -24 M-24 24 L-31 31" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/>
+        <g id="destinyRays" transform="translate(596 40)" aria-hidden="true">
+          <circle r="30" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="4 8"/>
+          <path d="M0 -38 V-30 M0 30 V38 M-38 0 H-30 M30 0 H38 M-27 -27 L-21 -21 M21 21 L27 27 M27 -27 L21 -21 M-21 21 L-27 27" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/>
         </g>
-        <g id="destinyStar" transform="translate(598 32)">
+        <g id="destinyStar" transform="translate(596 40) scale(0.65)">
+          <circle id="destinyHalo" r="30" fill="#f2c14e" opacity="0.08"/>
           <path d="M0 -26 L6 -7 L26 0 L6 7 L0 26 L-6 7 L-26 0 L-6 -7 Z" fill="#d9a441"/>
         </g>
       </svg>

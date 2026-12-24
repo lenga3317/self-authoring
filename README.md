@@ -3,7 +3,7 @@
 **Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
 [![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-1455d9?style=for-the-badge)](https://lenga3317.github.io/self-authoring/)
-[![Download v1.1.0](https://img.shields.io/badge/Download_v1.1.0-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.0)
+[![Download v1.1.1](https://img.shields.io/badge/Download_v1.1.1-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
 
 ![Self Authoring app preview](assets/screenshot.png)
@@ -13,7 +13,7 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 ## Quick start
 
 - **Try it now:** open the [live demo](https://lenga3317.github.io/self-authoring/). Writing saves in that browser on that device.
-- **Windows app:** download `Self Authoring.exe` from the [v1.1.0 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.0) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
+- **Windows app:** download `Self Authoring.exe` from the [v1.1.1 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.1) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
 - **Run it locally:** download `self-authoring-v1.1.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
 - **Keep your writing safe:** export a JSON backup after each stage. Clearing browser site data deletes local writing.
 
@@ -31,7 +31,7 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - Existing saved writing is preserved when Past and Present Authoring are added: same local storage key, same answers and goals, with Past Authoring stored alongside them
 - Writing timers, 2 minutes for the opening questions, 15 minutes for the Ideal Future and Future to Avoid
 - Autosave on my own device only, no account, no upload, no tracking
-- A Destiny progress meter: words written, goals defined, and goal strategy completed, with an animated path from an open book to a North Star as you progress
+- A Destiny progress meter: words written, goals defined, and goal strategy completed, with an animated path from an open book to a North Star that grows and glows brighter as you progress, rays fading in toward completion
 - Goal prioritising, then motives, impact, strategies, obstacles and monitoring for each goal, in priority order
 - A final report I can print or export as Markdown, plus a JSON backup I can import later
 - A desktop shortcut on Windows, so I double-click and write, no terminal needed
@@ -40,6 +40,7 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - Weekly Review page: date, what moved, what reality taught you, and next week actions. Reviews are saved locally and included in report and Markdown export
 - Theme picker: North Star Navy, Forest, Ember Sunset, Royal Purple, Ocean Teal and Light Paper, saved on your device
 - Mode: System, Light or Dark, defaulting to your system setting, plus Text size Normal, Large or Extra large
+- Soft interface sounds for buttons and navigation, synthesised on your device with no audio files. Next rises, Previous falls, selections and ranking have their own tones. Turn them off any time with the Sound toggle in the header; your choice is saved. No typing, hover or autosave sounds
 - Search across all your writing from the top bar, with results that jump to the page
 - Backup reminder when your last JSON backup is a week old, undo for delete, reset and import replace, edit weekly reviews in place, and a warning if the app is open in two tabs at once
 - Export as Markdown report, JSON backup, or PDF through the print dialog. Import accepts the JSON backup the app exports, and only that format: JSON to restore, Markdown and PDF to read
@@ -137,7 +138,7 @@ Past Authoring can take up to four hours. Present Authoring takes about two to t
 - **Goal strategy**, out of 40 sections, 5 per goal
 - **Past Authoring**, percentage across epochs, experiences, impact writing and turning-point analysis
 - **Present Authoring**, percentage across Virtues and Faults selection, ranking and writing
-- **Destiny**, overall progress, animated as a traveller moving along a winding path from an open book toward a pulsing North Star
+- **Destiny**, overall progress, animated as a traveller moving along a winding path from an open book toward a North Star that grows from small and dim at 0% to large and bright at 100%, with a gentle pulse at 25%, 50% and 75%
 
 ## Privacy
 

@@ -241,7 +241,9 @@ const ICON_PATHS={
   text:'<path d="M5 20 12 4l7 16"/><path d="M8.2 14h7.6"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
-  page:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>'
+  page:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+  speaker:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>',
+  speakerOff:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m16 9 6 6M22 9l-6 6"/>'
 };
 function iconSvg(name){
   const path=ICON_PATHS[name]||ICON_PATHS.page;
@@ -249,7 +251,7 @@ function iconSvg(name){
 }
 function iconForButton(el){
   const id=el.id||'';
-  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock'};
+  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker'};
   if(byId[id]) return byId[id];
   if(el.dataset){
     if(el.dataset.loadVideo!==undefined) return 'play';
@@ -322,6 +324,156 @@ function decorateButtons(root){
   scope.querySelectorAll('.picker-label[data-icon]').forEach(el=>{
     if(el.querySelector('.btn-icon')) return;
     el.innerHTML=iconSvg(el.dataset.icon)+'<span class="btn-label">'+esc(el.textContent.trim())+'</span>';
+  });
+}
+
+/* UI sounds: synthesised with WebAudio, no audio files.
+   HCI: sound confirms the action and its direction, never decorates.
+   No typing, hover, scroll or autosave sounds. Very low gain, short
+   soft sine and triangle tones from one pentatonic family.
+   Default on, except a first visit with prefers-reduced-motion starts
+   off. The header Sound toggle is the saved preference either way.
+   AudioContext is created or resumed only after a user gesture. */
+const SOUND_KEY='self-authoring-sound';
+const SOUND_NOTES={
+  tick:[[440,0,.055,.030,'sine']],
+  next:[[440,0,.07,.032,'sine'],[587.33,.055,.09,.032,'sine']],
+  prev:[[587.33,0,.07,.030,'sine'],[440,.055,.09,.030,'sine']],
+  indexOpen:[[392,0,.09,.026,'sine',523.25]],
+  indexClose:[[523.25,0,.09,.024,'sine',392]],
+  jump:[[523.25,0,.06,.028,'sine'],[659.25,.05,.08,.028,'sine']],
+  searchOpen:[[659.25,0,.07,.026,'sine'],[783.99,.06,.08,.024,'sine']],
+  searchSelect:[[587.33,0,.06,.028,'sine'],[783.99,.05,.09,.028,'sine']],
+  selectOn:[[523.25,0,.06,.030,'sine'],[659.25,.045,.08,.030,'sine']],
+  selectOff:[[659.25,0,.06,.024,'sine'],[523.25,.045,.08,.024,'sine']],
+  rankUp:[[440,0,.06,.030,'triangle'],[659.25,.05,.08,.030,'triangle']],
+  rankDown:[[659.25,0,.06,.028,'triangle'],[440,.05,.08,.028,'triangle']],
+  timerStart:[[392,0,.07,.030,'sine'],[587.33,.06,.10,.030,'sine']],
+  timerPause:[[587.33,0,.07,.026,'sine'],[392,.06,.10,.026,'sine']],
+  timerReset:[[440,0,.09,.026,'triangle']],
+  timerDone:[[587.33,0,.16,.034,'sine'],[783.99,.14,.18,.034,'sine'],[880,.30,.30,.030,'sine']],
+  success:[[523.25,0,.07,.030,'sine'],[659.25,.06,.08,.030,'sine'],[783.99,.12,.11,.028,'sine']],
+  exportDone:[[440,0,.07,.030,'sine'],[659.25,.06,.10,.030,'sine']],
+  error:[[196,0,.14,.030,'triangle'],[185,.10,.16,.026,'triangle']],
+  warning:[[261.63,0,.11,.030,'triangle'],[246.94,.09,.13,.026,'triangle']],
+  cancel:[[392,0,.08,.022,'sine']],
+  undo:[[392,0,.07,.030,'sine'],[523.25,.06,.10,.030,'sine']],
+  completion:[[392,0,.14,.032,'sine'],[523.25,.13,.14,.032,'sine'],[659.25,.26,.15,.032,'sine'],[783.99,.39,.17,.030,'sine'],[1046.5,.54,.30,.026,'sine']],
+  toggleOn:[[523.25,0,.06,.030,'sine'],[783.99,.055,.10,.030,'sine']],
+  milestone:[[659.25,0,.09,.028,'sine'],[880,.08,.14,.026,'sine']]
+};
+let soundEnabled=(function(){
+  try{
+    const saved=localStorage.getItem(SOUND_KEY);
+    if(saved==='on') return true;
+    if(saved==='off') return false;
+  }catch(e){}
+  try{ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; }catch(e){}
+  return true;
+})();
+let audioCtx=null, audioGesture=false, activeOscillators=0;
+const lastSoundAt={};
+let lastAnySoundAt=0;
+let suppressDelegatedSoundUntil=0;
+function noteUserGesture(){ audioGesture=true; }
+document.addEventListener('pointerdown',noteUserGesture,true);
+document.addEventListener('keydown',noteUserGesture,true);
+function ensureAudio(){
+  if(!audioGesture) return null;
+  try{
+    if(!audioCtx){
+      const Ctor=window.AudioContext||window.webkitAudioContext;
+      if(!Ctor) return null;
+      audioCtx=new Ctor();
+    }
+    if(audioCtx.state==='suspended'&&audioCtx.resume) audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function playSound(name){
+  if(!soundEnabled) return false;
+  const notes=SOUND_NOTES[name];
+  if(!notes) return false;
+  const nowMs=Date.now();
+  if(lastSoundAt[name]&&nowMs-lastSoundAt[name]<70) return false;
+  if(name!=='completion'&&nowMs-lastAnySoundAt<35) return false;
+  const ctx=ensureAudio();
+  if(!ctx) return false;
+  lastSoundAt[name]=nowMs; lastAnySoundAt=nowMs;
+  try{
+    const start=ctx.currentTime+0.001;
+    notes.forEach(note=>{
+      if(activeOscillators>=8) return;
+      const freq=note[0], delay=note[1], dur=note[2], peak=note[3], type=note[4]||'sine', slideTo=note[5];
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type=type;
+      osc.frequency.setValueAtTime(freq,start+delay);
+      if(slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo,start+delay+dur);
+      gain.gain.setValueAtTime(0.0001,start+delay);
+      gain.gain.exponentialRampToValueAtTime(peak,start+delay+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      activeOscillators++;
+      osc.onended=()=>{ activeOscillators=Math.max(0,activeOscillators-1); try{ gain.disconnect(); }catch(e){} };
+      osc.start(start+delay);
+      osc.stop(start+delay+dur+0.02);
+    });
+    return true;
+  }catch(e){ return false; }
+}
+function updateSoundToggle(){
+  const btn=document.getElementById('soundBtn');
+  if(!btn) return;
+  btn.setAttribute('aria-pressed',String(soundEnabled));
+  btn.setAttribute('aria-label',soundEnabled?'Sound on. Turn interface sounds off':'Sound off. Turn interface sounds on');
+  btn.title=soundEnabled?'Interface sounds are on: soft confirmation for buttons and navigation. Press to turn them off.':'Interface sounds are off. Press to turn on soft button and navigation sounds.';
+  setButtonLabel(btn,'Sound',soundEnabled?'speaker':'speakerOff');
+}
+function initSound(){
+  const btn=document.getElementById('soundBtn');
+  updateSoundToggle();
+  if(btn) btn.onclick=()=>{
+    soundEnabled=!soundEnabled;
+    try{ localStorage.setItem(SOUND_KEY,soundEnabled?'on':'off'); }catch(e){}
+    updateSoundToggle();
+    if(soundEnabled) playSound('toggleOn');
+  };
+  /* Delegated mapping covers dynamic buttons. Handlers with their own
+     success, error or warning sound are excluded here to avoid doubles. */
+  document.addEventListener('click',event=>{
+    const el=event.target&&event.target.closest?event.target.closest('button, a.btn'):null;
+    if(!el||el.disabled||el.id==='soundBtn') return;
+    if(Date.now()<suppressDelegatedSoundUntil) return;
+    const onclick=el.getAttribute&&el.getAttribute('onclick')||'';
+    if(el.id==='nextBtn') return playSound('next');
+    if(el.id==='prevBtn') return playSound('prev');
+    if(el.id==='indexBtn'){
+      const open=el.getAttribute('aria-expanded')==='true';
+      return playSound(open?'indexOpen':'indexClose');
+    }
+    if(el.id==='searchBtn') return playSound('searchOpen');
+    if(el.id==='searchClose'||el.id==='completionClose') return playSound('cancel');
+    if(el.id==='timerStart'){
+      const label=(el.textContent||'').trim();
+      return playSound(/Pause/.test(label)?'timerStart':'timerPause');
+    }
+    if(el.id==='timerReset') return playSound('timerReset');
+    if(el.dataset&&el.dataset.step!==undefined) return playSound('jump');
+    if(el.dataset&&el.dataset.searchStep!==undefined) return playSound('searchSelect');
+    if(el.dataset&&(el.dataset.move||el.dataset.presentMove)) return; /* ranking handler plays after a real move */
+    if(el.id==='resetBtn'||el.id==='saveReviewBtn'||el.id==='undoBtn'||el.id==='exportBtn'||el.id==='printBtn'||el.id==='bannerExportBackup'||el.id==='completionExport') return;
+    if(el.dataset&&el.dataset.deleteReview!==undefined) return;
+    if(/exportMarkdown|exportJson|exportPdf|window\.print/.test(onclick)) return;
+    return playSound('tick');
+  });
+  document.addEventListener('change',event=>{
+    const el=event.target;
+    if(!el) return;
+    if(el.matches&&el.matches('[data-present-trait], [data-present-final], [data-critical-epoch]')){
+      playSound(el.checked?'selectOn':'selectOff');
+    }else if(el.tagName==='SELECT'){
+      playSound('tick');
+    }
   });
 }
 
@@ -491,7 +643,7 @@ function bindTimer(mins){
   startBtn.onclick=e=>{
     if(timer){ clearInterval(timer); timer=null; setButtonLabel(e.currentTarget||startBtn,'Start timer','play'); (e.currentTarget||startBtn).setAttribute('aria-label','Start writing timer'); return; }
     setButtonLabel(e.currentTarget||startBtn,'Pause timer','pause'); (e.currentTarget||startBtn).setAttribute('aria-label','Pause writing timer');
-    timer=setInterval(()=>{ if(timerLeft>0){timerLeft--;draw();} else {clearInterval(timer);timer=null;setButtonLabel(startBtn,'Start timer','play'); startBtn.setAttribute('aria-label','Start writing timer'); text.textContent='Time reached';} },1000);
+    timer=setInterval(()=>{ if(timerLeft>0){timerLeft--;draw();} else {clearInterval(timer);timer=null;setButtonLabel(startBtn,'Start timer','play'); startBtn.setAttribute('aria-label','Start writing timer'); text.textContent='Time reached'; playSound('timerDone');} },1000);
   };
   resetBtn.onclick=()=>{ clearInterval(timer);timer=null;timerLeft=mins*60;draw(); setButtonLabel(startBtn,'Start timer','play'); startBtn.setAttribute('aria-label','Start writing timer'); };
 }
@@ -608,6 +760,7 @@ function showCompletionMoment(stats){
   const summary=document.getElementById('completionSummary');
   if(!overlay||!summary) return;
   summary.innerHTML=completionSummaryHtml(stats);
+  playSound('completion');
   completionReturnFocus=document.activeElement;
   overlay.hidden=false;
   document.body.classList.add('completion-open');
@@ -625,6 +778,40 @@ function hideCompletionMoment(){
 function goToStep(id){
   const index=steps().findIndex(step=>step.id===id);
   if(index>=0){ stepIndex=index; hideCompletionMoment(); render(); }
+}
+
+/* North Star scale and glow follow Destiny progress. Pure values so
+   they can be tested: scale 0.65 at 0 percent to 1.25 at 100, glow
+   radius and strength rising, rays fading in after 15 percent. */
+function destinyStarStyle(overall){
+  const p=Number.isFinite(overall)?Math.min(1,Math.max(0,overall)):0;
+  return {
+    progress:p,
+    scale:0.65+0.6*p,
+    glowPx:2+18*p,
+    glowAlpha:0.25+0.7*p,
+    starOpacity:0.55+0.45*p,
+    haloOpacity:0.05+0.27*p,
+    raysOpacity:p>=1?1:Math.max(0,(p-0.15)/0.85)*0.85,
+    raysScale:0.75+0.25*p
+  };
+}
+function applyDestinyStar(overall){
+  const s=destinyStarStyle(overall);
+  const star=document.getElementById('destinyStar');
+  const rays=document.getElementById('destinyRays');
+  const halo=document.getElementById('destinyHalo');
+  if(star){
+    star.setAttribute('transform','translate(596 40) scale('+s.scale.toFixed(3)+')');
+    star.style.opacity=s.starOpacity.toFixed(3);
+    star.style.filter='drop-shadow(0 0 '+s.glowPx.toFixed(1)+'px rgba(242,193,78,'+s.glowAlpha.toFixed(3)+'))';
+  }
+  if(halo) halo.setAttribute('opacity',s.haloOpacity.toFixed(3));
+  if(rays){
+    rays.setAttribute('transform','translate(596 40) scale('+s.raysScale.toFixed(3)+')');
+    rays.style.opacity=s.raysOpacity.toFixed(3);
+  }
+  return s;
 }
 function updateMeters(){
   const stats=progressStats();
@@ -648,6 +835,7 @@ function updateMeters(){
     const point=path.getPointAtLength(len*overall);
     traveller.setAttribute('cx',point.x); traveller.setAttribute('cy',point.y);
   }
+  applyDestinyStar(overall);
   document.body.classList.toggle('destiny-complete',pct>=100);
   if(pct>=100&&!state.review.completedAt){
     state.review.completedAt=new Date().toISOString();
@@ -655,6 +843,17 @@ function updateMeters(){
     showCompletionMoment(stats);
   } else if(previousDestinyPct!==null&&previousDestinyPct<100&&pct>=100){
     showCompletionMoment(stats);
+  }
+  if(previousDestinyPct!==null&&[25,50,75].some(mark=>previousDestinyPct<mark&&pct>=mark)){
+    const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const svg=document.getElementById('destinySvg');
+    if(svg&&!reduceMotion){
+      svg.classList.remove('star-milestone');
+      void svg.getBoundingClientRect();
+      svg.classList.add('star-milestone');
+      setTimeout(()=>svg.classList.remove('star-milestone'),950);
+    }
+    playSound('milestone');
   }
   previousDestinyPct=pct;
 }
@@ -684,8 +883,9 @@ function render(){
     card.innerHTML=h;
     document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
     document.getElementById('resetBtn').onclick=()=>{
-      if(!confirm('Delete all saved Self Authoring writing on this device? Export a backup first if you want to keep it.')) return;
-      if(stateWritingChars(state)>=200&&!confirm('This deletes your Past, Present and Future writing, goals and weekly reviews on this device. You can undo it during this session. Delete everything?')) return;
+      playSound('warning');
+      if(!confirm('Delete all saved Self Authoring writing on this device? Export a backup first if you want to keep it.')){ playSound('cancel'); return; }
+      if(stateWritingChars(state)>=200&&!confirm('This deletes your Past, Present and Future writing, goals and weekly reviews on this device. You can undo it during this session. Delete everything?')){ playSound('cancel'); return; }
       snapshotUndo('All saved writing was deleted.');
       state=blank(); stepIndex=0; previousDestinyPct=null; editingReviewIndex=null; save(); render();
     };
@@ -791,6 +991,7 @@ function render(){
       const rank=+btn.dataset.rank, to=rank+(+btn.dataset.presentMove);
       if(to<0||to>=module.order.length) return;
       [module.order[rank],module.order[to]]=[module.order[to],module.order[rank]];
+      playSound(+btn.dataset.presentMove<0?'rankUp':'rankDown');
       save(); render();
     });
   } else if(step.type==='presentWrite'){
@@ -830,7 +1031,7 @@ function render(){
     card.querySelectorAll('[data-move]').forEach(btn=>btn.onclick=()=>{
       const rank=+btn.dataset.rank, to=rank+(+btn.dataset.move);
       if(to<0||to>=state.order.length) return;
-      [state.order[rank],state.order[to]]=[state.order[to],state.order[rank]]; save(); render();
+      [state.order[rank],state.order[to]]=[state.order[to],state.order[rank]]; playSound(+btn.dataset.move<0?'rankUp':'rankDown'); save(); render();
     });
   } else if(step.type==='future'){
     const stats=progressStats();
@@ -855,12 +1056,12 @@ function render(){
       '<h2>Previous reviews</h2>'+(entries||'<p class="empty">No weekly reviews yet.</p>');
     document.getElementById('saveReviewBtn').onclick=()=>{
       const entry={date:document.getElementById('reviewDate').value,wins:document.getElementById('reviewWins').value.trim(),lessons:document.getElementById('reviewLessons').value.trim(),next:document.getElementById('reviewNext').value.trim()};
-      if(!entry.date){ alert('Choose a date for this review first.'); return; }
-      if(!entry.wins&&!entry.lessons&&!entry.next){ alert('Write at least one part of the review first.'); return; }
+      if(!entry.date){ playSound('error'); alert('Choose a date for this review first.'); return; }
+      if(!entry.wins&&!entry.lessons&&!entry.next){ playSound('error'); alert('Write at least one part of the review first.'); return; }
       const result=saveReviewEntry(entry,editingReviewIndex);
-      if(!result.ok){ alert(result.error); return; }
+      if(!result.ok){ playSound('error'); alert(result.error); return; }
       editingReviewIndex=null;
-      save(); render();
+      save(); render(); playSound('success');
     };
     const cancelEdit=document.getElementById('cancelReviewEdit');
     if(cancelEdit) cancelEdit.onclick=()=>{ editingReviewIndex=null; render(); };
@@ -871,7 +1072,8 @@ function render(){
     });
     card.querySelectorAll('[data-delete-review]').forEach(btn=>btn.onclick=()=>{
       const index=+btn.dataset.deleteReview;
-      if(!confirm('Delete this weekly review? You can undo it during this session.')) return;
+      playSound('warning');
+      if(!confirm('Delete this weekly review? You can undo it during this session.')){ playSound('cancel'); return; }
       deleteReviewEntry(index);
     });
   } else if(step.type==='report'){
@@ -957,16 +1159,20 @@ function markdown(){
   }
   return out;
 }
-window.exportMarkdown=()=>download('self-authoring-report.md',markdown(),'text/markdown');
+window.exportMarkdown=()=>{
+  const result=download('self-authoring-report.md',markdown(),'text/markdown');
+  Promise.resolve(result).then(ok=>{ if(ok) playSound('exportDone'); }).catch(()=>{});
+  return result;
+};
 window.exportJson=async()=>{
   const ok=await download('self-authoring-backup.json',JSON.stringify(state,null,2),'application/json');
-  if(ok) markBackupExported();
+  if(ok){ markBackupExported(); playSound('exportDone'); }
   return ok;
 };
 function exportPdf(){
   const i=steps().findIndex(s=>s.id==='report');
   if(i<0) return;
-  stepIndex=i; hideCompletionMoment(); render();
+  stepIndex=i; hideCompletionMoment(); render(); playSound('exportDone');
   const oldTitle=document.title;
   document.title='Self Authoring Report '+new Date().toISOString().slice(0,10);
   const restore=()=>{ document.title=oldTitle; };
@@ -978,21 +1184,21 @@ document.getElementById('nextBtn').onclick=()=>{
   const list=steps(), step=list[stepIndex];
   if(step.type==='pastExperiences'){
     const done=state.past.epochs[step.epoch].experiences.filter(item=>item.title.trim()&&words(item.description)>=10).length;
-    if(done<4 && !confirm('Only '+done+' of the recommended four experiences are written for this epoch. Move on anyway?')) return;
+    if(done<4 && !confirm('Only '+done+' of the recommended four experiences are written for this epoch. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
   }
   if(step.type==='pastCritical' && criticalExperiences().length<Math.min(10,pastExperiences().length)){
-    if(!confirm('You have selected '+criticalExperiences().length+' turning points. Move on anyway?')) return;
+    if(!confirm('You have selected '+criticalExperiences().length+' turning points. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
   }
   if(step.type==='presentSelect'){
     const count=state.present[step.module].selected[step.domain].length;
-    if(count<2 && !confirm('Only '+count+' selected. The exercise asks for at least 2 in each domain. Move on anyway?')) return;
+    if(count<2 && !confirm('Only '+count+' selected. The exercise asks for at least 2 in each domain. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
   }
   if(step.type==='presentFinal'){
     const count=state.present[step.module].final.length;
-    if((count<6||count>9) && !confirm('You selected '+count+'. The recommended final list is 6 to 9, because you will write about each one. Move on anyway?')) return;
+    if((count<6||count>9) && !confirm('You selected '+count+'. The recommended final list is 6 to 9, because you will write about each one. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
   }
   if(step.type==='write' && words(state.answers[step.field])<20){
-    if(!confirm('This section is very short. The exercise works better with more writing. Move on anyway?')) return;
+    if(!confirm('This section is very short. The exercise works better with more writing. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
   }
   if(stepIndex<list.length-1){ stepIndex++; render(); }
   else goToStep('report');
@@ -1020,24 +1226,24 @@ document.getElementById('importFile').onchange=e=>{
   const file=e.target.files[0];
   e.target.value='';
   if(!file) return;
-  if(file.size>10*1024*1024){ alert('That file is too large to be a Self Authoring backup. Import accepts the backup JSON file exported by this app.'); return; }
+  if(file.size>10*1024*1024){ playSound('error'); alert('That file is too large to be a Self Authoring backup. Import accepts the backup JSON file exported by this app.'); return; }
   file.text().then(text=>{
     let s;
     try{ s=JSON.parse(text); }
-    catch(err){ alert('That file is not valid JSON. Import accepts only the backup JSON file exported by this app, not the Markdown report.'); return; }
+    catch(err){ playSound('error'); alert('That file is not valid JSON. Import accepts only the backup JSON file exported by this app, not the Markdown report.'); return; }
     if(s&&s.state&&typeof s.state==='object') s=s.state;
     if(!s||!s.answers||typeof s.answers!=='object'||Array.isArray(s.answers)||!Array.isArray(s.goals)){
-      alert('That JSON file is not a Self Authoring backup. Nothing was changed.');
+      playSound('error'); alert('That JSON file is not a Self Authoring backup. Nothing was changed.');
       return;
     }
-    if(stateWritingChars(state)>=200&&!confirm('Importing replaces all writing currently saved on this device. You can undo it during this session. Replace it with this backup?')) return;
+    if(stateWritingChars(state)>=200&&!confirm('Importing replaces all writing currently saved on this device. You can undo it during this session. Replace it with this backup?')){ playSound('cancel'); return; }
     snapshotUndo('Import replaced your writing.');
     state=normalizeState(s);
     editingReviewIndex=null;
     previousDestinyPct=null;
-    resolveStepIndex(); save(); render();
+    resolveStepIndex(); save(); render(); playSound('success');
     alert('Backup imported.');
-  }).catch(()=>alert('That backup file could not be read. Nothing was changed.'));
+  }).catch(()=>{ playSound('error'); alert('That backup file could not be read. Nothing was changed.'); });
 };
 
 function resolveStepIndex(){
@@ -1074,7 +1280,7 @@ document.addEventListener('keydown',event=>{
   const typing=target&&(target.tagName==='INPUT'||target.tagName==='TEXTAREA'||target.tagName==='SELECT'||target.isContentEditable);
   if(typing) return;
   if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
-    event.preventDefault(); openSearch(); return;
+    event.preventDefault(); playSound('searchOpen'); openSearch(); return;
   }
   if(event.altKey&&event.key==='ArrowLeft'){ event.preventDefault(); document.getElementById('prevBtn').click(); }
   else if(event.altKey&&event.key==='ArrowRight'){ event.preventDefault(); document.getElementById('nextBtn').click(); }
@@ -1172,7 +1378,7 @@ function restoreUndo(){
     if(Number.isInteger(snapshot.stepIndex)) stepIndex=snapshot.stepIndex;
     resolveStepIndex();
     clearUndo();
-    save(); render();
+    save(); render(); playSound('undo');
     return true;
   }catch(e){ return false; }
 }
@@ -1520,7 +1726,8 @@ const BUTTON_TIPS={
   undoDismiss:'Dismiss this undo option. The change stays.',
   cancelReviewEdit:'Cancel editing and leave this weekly review unchanged.',
   bannerExportBackup:'Download a backup JSON file of all your writing now.',
-  bannerDismissBackup:'Hide this backup reminder for today.'
+  bannerDismissBackup:'Hide this backup reminder for today.',
+  soundBtn:'Turn soft button and navigation sounds on or off. Saved on this device.'
 };
 function tipFor(el){
   if(el.id&&BUTTON_TIPS[el.id]) return BUTTON_TIPS[el.id];
@@ -1553,6 +1760,7 @@ new MutationObserver(()=>{
   tooltipQueued=true;
   setTimeout(()=>{ tooltipQueued=false; decorateButtons(document); applyTooltips(document); enhanceAccessibility(document); },50);
 }).observe(document.body,{childList:true,subtree:true});
+initSound();
 decorateButtons(document);
 render();
 decorateButtons(document);
