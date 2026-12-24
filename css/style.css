@@ -407,3 +407,32 @@ html.pin-locked body>*:not(#pinLockOverlay){visibility:hidden!important}
 .pin-settings-card .actions{display:flex;gap:10px;flex-wrap:wrap}
 @media print{.pin-overlay{display:none!important}}
 @media(forced-colors:active){.pin-card{border:1px solid CanvasText}.pin-overlay{background:Canvas}}
+
+
+/* Minimal header: Index, Search, Lock, More */
+.topbar{z-index:30;flex-wrap:nowrap}
+.top-actions{flex-wrap:nowrap;gap:8px;flex:0 1 auto}
+.more-wrap{position:relative}
+.more-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 110px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.more-menu[hidden]{display:none!important}
+.more-section{padding:8px 0 12px;border-bottom:1px solid var(--line)}
+.more-section:last-child{border-bottom:0;padding-bottom:2px}
+.more-section h2{margin:4px 6px 10px;font-size:.82rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.more-item{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:10px;margin:4px 0;text-align:left}
+.more-picker{display:flex;width:100%;justify-content:space-between;gap:12px;margin:6px 0}
+.more-picker .picker-label{min-width:92px}
+.more-picker select{flex:1;min-width:0}
+@media(max-width:760px){
+  .topbar{align-items:center;flex-direction:row;padding:10px 12px;gap:10px}
+  .brand{min-width:0}.brand small{display:none}.brand strong{white-space:nowrap}
+  .top-actions{width:auto;justify-content:flex-end}
+  .top-actions .btn{padding:10px 12px}
+}
+@media(max-width:520px){
+  .mark{width:36px;height:36px}.brand strong{font-size:.95rem}
+  .top-actions .btn .btn-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .top-actions .btn{min-width:44px;padding:10px}
+  .more-menu .btn .btn-label,.more-menu .picker-label .btn-label{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal}
+}
+@media(forced-colors:active){.more-menu{border:1px solid CanvasText;background:Canvas;color:CanvasText}}
+@media print{.more-menu{display:none!important}}

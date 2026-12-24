@@ -244,6 +244,7 @@ const ICON_PATHS={
   page:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
   speaker:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>',
   speakerOff:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m16 9 6 6M22 9l-6 6"/>',
+  more:'<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
   lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>'
 };
 function iconSvg(name){
@@ -252,7 +253,7 @@ function iconSvg(name){
 }
 function iconForButton(el){
   const id=el.id||'';
-  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker',pinSettingsBtn:'lock',pinUnlockBtn:'lock',pinSaveBtn:'lock',pinRemoveBtn:'trash',pinLockNowBtn:'lock',pinSettingsClose:'close'};
+  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker',pinSettingsBtn:'lock',lockBtn:'lock',moreBtn:'more',pinUnlockBtn:'lock',pinSaveBtn:'lock',pinRemoveBtn:'trash',pinLockNowBtn:'lock',pinSettingsClose:'close'};
   if(byId[id]) return byId[id];
   if(el.dataset){
     if(el.dataset.loadVideo!==undefined) return 'play';
@@ -1754,6 +1755,8 @@ const BUTTON_TIPS={
   bannerDismissBackup:'Hide this backup reminder for today.',
   soundBtn:'Turn soft button and navigation sounds on or off. Saved on this device.',
   pinSettingsBtn:'Set, change or remove the optional PIN screen lock. Off until you set a PIN.',
+  lockBtn:'Lock Self Authoring now, or set a PIN if lock is off.',
+  moreBtn:'Import, export, print, appearance, sound and PIN settings.',
   pinUnlockBtn:'Unlock Self Authoring with your PIN.',
   pinSaveBtn:'Save this PIN. The app will lock on reopen and after 5 minutes idle.',
   pinRemoveBtn:'Remove the PIN lock. Your current PIN is required.',
@@ -1836,7 +1839,9 @@ function pinTrap(event,overlay){
 function updatePinUi(){
   const enabled=pinEnabled();
   const btn=document.getElementById('pinSettingsBtn');
-  if(btn){ btn.setAttribute('aria-label',enabled?'PIN lock on. Open PIN lock settings':'PIN lock off. Set a PIN lock'); btn.title=enabled?'PIN lock is on. Change or remove it, or lock now.':'Optional PIN screen lock, off until you set a PIN.'; }
+  if(btn){ btn.setAttribute('aria-label',enabled?'PIN lock on. Open PIN settings':'PIN lock off. Open PIN settings to set a PIN'); btn.title=enabled?'PIN lock is on. Change or remove it, or lock now.':'Optional PIN screen lock, off until you set a PIN.'; }
+  const lockBtn=document.getElementById('lockBtn');
+  if(lockBtn){ setButtonLabel(lockBtn,enabled?'Lock':'Set PIN','lock'); lockBtn.setAttribute('aria-label',enabled?'Lock Self Authoring now':'Set a PIN lock'); lockBtn.title=enabled?'Lock Self Authoring now. Your writing stays saved.':'Set an optional PIN screen lock. Off until you set a PIN.'; }
   const status=document.getElementById('pinStatus');
   if(status) status.textContent=enabled?'PIN lock is on. Auto-lock after 5 minutes idle.':'PIN lock is off.';
   const current=document.getElementById('pinCurrentWrap'); if(current) current.hidden=!enabled;
@@ -1877,7 +1882,8 @@ function closePinSettings(){
 }
 function initPinLock(){
   updatePinUi();
-  const settingsBtn=document.getElementById('pinSettingsBtn'); if(settingsBtn) settingsBtn.onclick=openPinSettings;
+  const settingsBtn=document.getElementById('pinSettingsBtn'); if(settingsBtn) settingsBtn.onclick=()=>{ closeMoreMenu(false); openPinSettings(); };
+  const lockBtn=document.getElementById('lockBtn'); if(lockBtn) lockBtn.onclick=()=>{ if(pinEnabled()) lockApp(); else openPinSettings(); };
   const close=document.getElementById('pinSettingsClose'); if(close) close.onclick=closePinSettings;
   const settingsOverlay=document.getElementById('pinSettingsOverlay');
   if(settingsOverlay) settingsOverlay.addEventListener('keydown',e=>{ pinTrap(e,settingsOverlay); if(e.key==='Escape') closePinSettings(); });
@@ -1928,6 +1934,51 @@ function initPinLock(){
   if(pinEnabled()) lockApp();
 }
 
+
+/* Minimal header More menu */
+function moreMenuItems(){ const menu=document.getElementById('moreMenu'); return menu?[...menu.querySelectorAll('button,select')].filter(el=>!el.disabled&&el.offsetParent!==null):[]; }
+function closeMoreMenu(returnFocus){
+  const menu=document.getElementById('moreMenu'), btn=document.getElementById('moreBtn');
+  if(menu) menu.hidden=true;
+  if(btn) btn.setAttribute('aria-expanded','false');
+  if(returnFocus&&btn) btn.focus();
+}
+function openMoreMenu(focusWhere){
+  const menu=document.getElementById('moreMenu'), btn=document.getElementById('moreBtn');
+  if(!menu||!btn) return;
+  menu.hidden=false; btn.setAttribute('aria-expanded','true');
+  if(focusWhere){ const items=moreMenuItems(); const target=focusWhere==='last'?items[items.length-1]:items[0]; if(target) target.focus(); }
+}
+function initMoreMenu(){
+  const menu=document.getElementById('moreMenu'), btn=document.getElementById('moreBtn');
+  if(!menu||!btn) return;
+  btn.onclick=()=>{ if(menu.hidden) openMoreMenu(false); else closeMoreMenu(false); };
+  btn.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){ e.preventDefault(); openMoreMenu('first'); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); openMoreMenu('last'); }
+    else if(e.key==='Escape'&&!menu.hidden){ e.preventDefault(); closeMoreMenu(true); }
+  });
+  menu.addEventListener('keydown',e=>{
+    const items=moreMenuItems(); const i=items.indexOf(document.activeElement);
+    if(e.key==='Escape'){ e.preventDefault(); closeMoreMenu(true); }
+    else if(e.key==='ArrowDown'){ e.preventDefault(); const n=items[(i+1)%items.length]; if(n)n.focus(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); const n=items[(i-1+items.length)%items.length]; if(n)n.focus(); }
+    else if(e.key==='Home'){ e.preventDefault(); if(items[0])items[0].focus(); }
+    else if(e.key==='End'){ e.preventDefault(); if(items[items.length-1])items[items.length-1].focus(); }
+  });
+  menu.addEventListener('click',e=>{
+    const item=e.target.closest?e.target.closest('button'):null;
+    if(item&&['importTopBtn','exportBtn','printBtn'].includes(item.id)) closeMoreMenu(false);
+  });
+  document.addEventListener('pointerdown',e=>{
+    if(!menu.hidden&&!e.target.closest('.more-wrap')) closeMoreMenu(false);
+  },true);
+  document.addEventListener('focusin',e=>{
+    if(!menu.hidden&&!e.target.closest('.more-wrap')) closeMoreMenu(false);
+  });
+}
+
+initMoreMenu();
 initSound();
 decorateButtons(document);
 render();

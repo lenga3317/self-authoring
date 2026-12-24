@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self Authoring</title>
-<link rel="icon" href="assets/icon.png?v=1.1.7" type="image/png">
+<link rel="icon" href="assets/icon.png?v=1.1.8" type="image/png">
 <meta name="theme-color" content="#f4f6f8">
 <meta name="color-scheme" content="light dark">
-<meta name="app-version" content="1.1.7">
+<meta name="app-version" content="1.1.8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -42,49 +42,58 @@
   if(meta) meta.setAttribute('content',bg[resolved][theme]);
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=1.1.7">
+<link rel="stylesheet" href="css/style.css?v=1.1.8">
 </head>
 <body>
 <a class="skip-link" href="#stepCard">Skip to writing</a>
 <header class="topbar" aria-label="App controls">
   <div class="brand"><img class="mark" src="assets/icon.png" alt="" aria-hidden="true"><div><strong>Self Authoring</strong><small>Past, Present and Future Authoring, private and local</small></div></div>
   <div class="top-actions">
-    <div class="header-group" role="group" aria-label="Navigate">
-      <button id="indexBtn" class="btn ghost" type="button" aria-expanded="true" aria-controls="indexPanel" aria-label="Index">Index</button>
-      <button id="searchBtn" class="btn ghost" type="button" aria-label="Search">Search</button>
-    </div>
-    <div class="header-group" role="group" aria-label="File">
-      <button id="importTopBtn" class="btn ghost" type="button" aria-label="Import">Import</button>
-      <button id="exportBtn" class="btn ghost" type="button" aria-label="Export">Export</button>
-      <button id="printBtn" class="btn ghost" type="button" aria-label="Print report">Print report</button>
-    </div>
-    <div class="header-group appearance-group" role="group" aria-label="Appearance">
-      <label class="theme-picker"><span class="picker-label" data-icon="palette">Theme</span>
-        <select id="themeSelect" aria-label="Change app theme and colour">
-          <option value="north-star">North Star Navy</option>
-          <option value="forest">Forest</option>
-          <option value="ember">Ember Sunset</option>
-          <option value="royal">Royal Purple</option>
-          <option value="ocean">Ocean Teal</option>
-          <option value="paper">Light Paper</option>
-        </select>
-      </label>
-      <label class="theme-picker"><span class="picker-label" data-icon="contrast">Mode</span>
-        <select id="modeSelect" aria-label="Colour mode: system, light or dark">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      <label class="theme-picker"><span class="picker-label" data-icon="text">Text size</span>
-        <select id="textSizeSelect" aria-label="Text size">
-          <option value="normal">Normal</option>
-          <option value="large">Large</option>
-          <option value="xlarge">Extra large</option>
-        </select>
-      </label>
-      <button id="soundBtn" class="btn ghost" type="button" aria-pressed="true" aria-label="Sound">Sound</button>
-      <button id="pinSettingsBtn" class="btn ghost" type="button" aria-label="PIN lock settings">PIN lock</button>
+    <button id="indexBtn" class="btn ghost" type="button" aria-expanded="true" aria-controls="indexPanel" aria-label="Index">Index</button>
+    <button id="searchBtn" class="btn ghost" type="button" aria-label="Search">Search</button>
+    <button id="lockBtn" class="btn ghost" type="button" aria-label="Set a PIN lock">Set PIN</button>
+    <div class="more-wrap">
+      <button id="moreBtn" class="btn ghost" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" aria-label="More options">More</button>
+      <div id="moreMenu" class="more-menu" role="menu" aria-label="More options" hidden>
+        <div class="more-section" role="group" aria-label="File">
+          <h2>File</h2>
+          <button id="importTopBtn" class="btn ghost more-item" type="button" role="menuitem" aria-label="Import">Import</button>
+          <button id="exportBtn" class="btn ghost more-item" type="button" role="menuitem" aria-label="Export">Export</button>
+          <button id="printBtn" class="btn ghost more-item" type="button" role="menuitem" aria-label="Print report">Print report</button>
+        </div>
+        <div class="more-section" role="group" aria-label="Appearance">
+          <h2>Appearance</h2>
+          <label class="theme-picker more-picker"><span class="picker-label" data-icon="palette">Theme</span>
+            <select id="themeSelect" aria-label="Change app theme and colour">
+              <option value="north-star">North Star Navy</option>
+              <option value="forest">Forest</option>
+              <option value="ember">Ember Sunset</option>
+              <option value="royal">Royal Purple</option>
+              <option value="ocean">Ocean Teal</option>
+              <option value="paper">Light Paper</option>
+            </select>
+          </label>
+          <label class="theme-picker more-picker"><span class="picker-label" data-icon="contrast">Mode</span>
+            <select id="modeSelect" aria-label="Colour mode: system, light or dark">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label class="theme-picker more-picker"><span class="picker-label" data-icon="text">Text size</span>
+            <select id="textSizeSelect" aria-label="Text size">
+              <option value="normal">Normal</option>
+              <option value="large">Large</option>
+              <option value="xlarge">Extra large</option>
+            </select>
+          </label>
+          <button id="soundBtn" class="btn ghost more-item" type="button" aria-pressed="true" aria-label="Sound">Sound</button>
+        </div>
+        <div class="more-section" role="group" aria-label="Security">
+          <h2>Security</h2>
+          <button id="pinSettingsBtn" class="btn ghost more-item" type="button" role="menuitem" aria-label="PIN settings">PIN settings</button>
+        </div>
+      </div>
     </div>
   </div>
 </header>
@@ -230,6 +239,6 @@
 </div>
 <div id="undoToast" class="undo-toast" role="status" aria-live="polite" hidden><span id="undoText"></span><button id="undoBtn" class="btn primary" type="button">Undo</button><button id="undoDismiss" class="btn ghost" type="button">Dismiss</button></div>
 <input id="importFile" type="file" accept="application/json" hidden>
-<script src="js/app.js?v=1.1.7"></script>
+<script src="js/app.js?v=1.1.8"></script>
 </body>
 </html>
