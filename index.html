@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self Authoring</title>
-<link rel="icon" href="assets/icon.png?v=1.1.6" type="image/png">
+<link rel="icon" href="assets/icon.png?v=1.1.7" type="image/png">
 <meta name="theme-color" content="#f4f6f8">
 <meta name="color-scheme" content="light dark">
-<meta name="app-version" content="1.1.6">
+<meta name="app-version" content="1.1.7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -35,13 +35,14 @@
   root.dataset.mode=mode;
   root.dataset.resolvedMode=resolved;
   root.dataset.textSize=size;
+  try{ if(localStorage.getItem('self-authoring-pin-lock')) document.documentElement.classList.add('pin-locked'); }catch(e){}
   root.style.colorScheme=resolved;
   var bg={light:{'north-star':'#f4f6f8',forest:'#eef5ef',ember:'#fdf1ec',royal:'#f3efff',ocean:'#ecfeff',paper:'#faf7f0'},dark:{'north-star':'#0b1220',forest:'#0d1a12',ember:'#1d100b',royal:'#150e2a',ocean:'#06222b',paper:'#1c1917'}};
   var meta=document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content',bg[resolved][theme]);
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=1.1.6">
+<link rel="stylesheet" href="css/style.css?v=1.1.7">
 </head>
 <body>
 <a class="skip-link" href="#stepCard">Skip to writing</a>
@@ -83,6 +84,7 @@
         </select>
       </label>
       <button id="soundBtn" class="btn ghost" type="button" aria-pressed="true" aria-label="Sound">Sound</button>
+      <button id="pinSettingsBtn" class="btn ghost" type="button" aria-label="PIN lock settings">PIN lock</button>
     </div>
   </div>
 </header>
@@ -195,8 +197,39 @@
     <div id="searchResults" class="search-results" aria-live="polite"></div>
   </section>
 </div>
+<div id="pinLockOverlay" class="pin-overlay" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle" hidden>
+  <section class="pin-card">
+    <div class="pin-mark" aria-hidden="true">✦</div>
+    <h2 id="pinLockTitle">Self Authoring is locked</h2>
+    <p>Enter your PIN to continue. This is a screen lock, not encryption. Your writing stays saved on this device.</p>
+    <form id="pinUnlockForm">
+      <label for="pinUnlockInput">PIN</label>
+      <input id="pinUnlockInput" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6" required aria-describedby="pinUnlockError">
+      <p id="pinUnlockError" class="pin-error" role="alert" aria-live="assertive"></p>
+      <button id="pinUnlockBtn" class="btn primary" type="submit">Unlock</button>
+    </form>
+    <p class="pin-note">Forgot your PIN? There is no bypass in the app. Your writing is not encrypted or lost. Export backups regularly so you always have a copy you control.</p>
+  </section>
+</div>
+<div id="pinSettingsOverlay" class="pin-overlay" role="dialog" aria-modal="true" aria-labelledby="pinSettingsTitle" hidden>
+  <section class="pin-card pin-settings-card">
+    <div class="search-head"><h2 id="pinSettingsTitle">PIN lock</h2><button id="pinSettingsClose" class="btn ghost" type="button">Close</button></div>
+    <p id="pinStatus" role="status"></p>
+    <p>Optional screen lock. Off until you set a PIN. When on, the app locks on reopen and after 5 minutes without activity. This does not encrypt your writing.</p>
+    <form id="pinSettingsForm">
+      <div id="pinCurrentWrap" hidden><label for="pinCurrentInput">Current PIN</label><input id="pinCurrentInput" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6"></div>
+      <label for="pinNewInput" id="pinNewLabel">New PIN, 4 to 6 digits</label>
+      <input id="pinNewInput" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6">
+      <label for="pinConfirmInput">Confirm PIN</label>
+      <input id="pinConfirmInput" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6">
+      <p id="pinSettingsError" class="pin-error" role="alert" aria-live="assertive"></p>
+      <div class="actions"><button id="pinSaveBtn" class="btn primary" type="submit">Set PIN</button><button id="pinRemoveBtn" class="btn danger" type="button" hidden>Remove PIN</button><button id="pinLockNowBtn" class="btn secondary" type="button" hidden>Lock now</button></div>
+    </form>
+    <p class="pin-note">Keep an exported JSON backup somewhere safe. If you forget the PIN, the app cannot unlock itself for you.</p>
+  </section>
+</div>
 <div id="undoToast" class="undo-toast" role="status" aria-live="polite" hidden><span id="undoText"></span><button id="undoBtn" class="btn primary" type="button">Undo</button><button id="undoDismiss" class="btn ghost" type="button">Dismiss</button></div>
 <input id="importFile" type="file" accept="application/json" hidden>
-<script src="js/app.js?v=1.1.6"></script>
+<script src="js/app.js?v=1.1.7"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 **Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
 [![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-1455d9?style=for-the-badge)](https://lenga3317.github.io/self-authoring/)
-[![Download v1.1.6](https://img.shields.io/badge/Download_v1.1.6-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.6)
+[![Download v1.1.7](https://img.shields.io/badge/Download_v1.1.7-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.7)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
 
 ![Self Authoring app preview](assets/screenshot.png)
@@ -13,8 +13,8 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 ## Quick start
 
 - **Try it now:** open the [live demo](https://lenga3317.github.io/self-authoring/). Writing saves in that browser on that device.
-- **Windows app:** download `Self Authoring.exe` from the [v1.1.6 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.6) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
-- **Run it locally:** download `self-authoring-v1.1.6.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
+- **Windows app:** download `Self Authoring.exe` from the [v1.1.7 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.7) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
+- **Run it locally:** download `self-authoring-v1.1.7.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
 - **Keep your writing safe:** export a JSON backup after each stage. Clearing browser site data deletes local writing.
 
 ## What I did, and why
@@ -42,6 +42,7 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - Mode: System, Light or Dark, defaulting to your system setting, plus Text size Normal, Large or Extra large
 - Soft interface sounds for buttons and navigation, synthesised on your device with no audio files. Next rises, Previous falls, selections and ranking have their own tones. Turn them off any time with the Sound toggle in the header; your choice is saved. No typing, hover or autosave sounds
 - Search across all your writing from the top bar, with results that jump to the page
+- Optional PIN screen lock, off by default. Set a 4 to 6 digit PIN from the header PIN lock button; it locks on reopen and after 5 minutes idle, with increasing delays after wrong PINs. It is a screen lock, not encryption, and there is no in-app bypass if you forget it, so keep exported JSON backups safe
 - Backup reminder when your last JSON backup is a week old, undo for delete, reset and import replace, edit weekly reviews in place, and a warning if the app is open in two tabs at once
 - Export as Markdown report, JSON backup, or PDF through the print dialog. Import accepts the JSON backup the app exports, and only that format: JSON to restore, Markdown and PDF to read
 - Icon plus label buttons with hover explanations, grouped in the header as Navigate, File and Appearance, designed on HCI principles: recognition over recall, consistent icons, natural mapping, large targets, clear primary and destructive actions

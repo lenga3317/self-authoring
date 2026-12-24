@@ -243,7 +243,8 @@ const ICON_PATHS={
   star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
   page:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
   speaker:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/>',
-  speakerOff:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m16 9 6 6M22 9l-6 6"/>'
+  speakerOff:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m16 9 6 6M22 9l-6 6"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>'
 };
 function iconSvg(name){
   const path=ICON_PATHS[name]||ICON_PATHS.page;
@@ -251,7 +252,7 @@ function iconSvg(name){
 }
 function iconForButton(el){
   const id=el.id||'';
-  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker'};
+  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker',pinSettingsBtn:'lock',pinUnlockBtn:'lock',pinSaveBtn:'lock',pinRemoveBtn:'trash',pinLockNowBtn:'lock',pinSettingsClose:'close'};
   if(byId[id]) return byId[id];
   if(el.dataset){
     if(el.dataset.loadVideo!==undefined) return 'play';
@@ -360,7 +361,9 @@ const SOUND_NOTES={
   undo:[[392,0,.07,.030,'sine'],[523.25,.06,.10,.030,'sine']],
   completion:[[392,0,.14,.032,'sine'],[523.25,.13,.14,.032,'sine'],[659.25,.26,.15,.032,'sine'],[783.99,.39,.17,.030,'sine'],[1046.5,.54,.30,.026,'sine']],
   toggleOn:[[523.25,0,.06,.030,'sine'],[783.99,.055,.10,.030,'sine']],
-  milestone:[[659.25,0,.09,.028,'sine'],[880,.08,.14,.026,'sine']]
+  milestone:[[659.25,0,.09,.028,'sine'],[880,.08,.14,.026,'sine']],
+  lock:[[523.25,0,.07,.026,'sine'],[392,.06,.10,.026,'sine']],
+  unlock:[[392,0,.07,.026,'sine'],[587.33,.06,.10,.026,'sine']]
 };
 let soundEnabled=(function(){
   try{
@@ -1749,7 +1752,13 @@ const BUTTON_TIPS={
   cancelReviewEdit:'Cancel editing and leave this weekly review unchanged.',
   bannerExportBackup:'Download a backup JSON file of all your writing now.',
   bannerDismissBackup:'Hide this backup reminder for today.',
-  soundBtn:'Turn soft button and navigation sounds on or off. Saved on this device.'
+  soundBtn:'Turn soft button and navigation sounds on or off. Saved on this device.',
+  pinSettingsBtn:'Set, change or remove the optional PIN screen lock. Off until you set a PIN.',
+  pinUnlockBtn:'Unlock Self Authoring with your PIN.',
+  pinSaveBtn:'Save this PIN. The app will lock on reopen and after 5 minutes idle.',
+  pinRemoveBtn:'Remove the PIN lock. Your current PIN is required.',
+  pinLockNowBtn:'Lock Self Authoring now. Your writing stays saved.',
+  pinSettingsClose:'Close PIN lock settings.'
 };
 function tipFor(el){
   if(el.id&&BUTTON_TIPS[el.id]) return BUTTON_TIPS[el.id];
@@ -1782,8 +1791,146 @@ new MutationObserver(()=>{
   tooltipQueued=true;
   setTimeout(()=>{ tooltipQueued=false; decorateButtons(document); applyTooltips(document); enhanceAccessibility(document); },50);
 }).observe(document.body,{childList:true,subtree:true});
+
+/* Optional PIN screen lock. Off by default. Salted PBKDF2 hash only,
+   never plaintext. This hides the screen; it does not encrypt writing. */
+const PIN_KEY='self-authoring-pin-lock';
+const PIN_ATTEMPTS_KEY='self-authoring-pin-attempts';
+const PIN_IDLE_MS=5*60*1000;
+let pinLocked=false,pinLastActivity=Date.now(),pinReturnFocus=null,pinSavedCaret=null;
+function pinRecord(){ try{ const r=JSON.parse(localStorage.getItem(PIN_KEY)||'null'); return r&&r.salt&&r.hash?r:null; }catch(e){ return null; } }
+function pinEnabled(){ return !!pinRecord(); }
+function pinValid(pin){ return /^[0-9]{4,6}$/.test(String(pin||'')); }
+function bytesToB64(bytes){ let s=''; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s); }
+function b64ToBytes(s){ return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
+async function pinHash(pin,saltB64,iterations){
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64ToBytes(saltB64),iterations:iterations||120000},key,256);
+  return bytesToB64(new Uint8Array(bits));
+}
+async function pinSet(pin){
+  const salt=new Uint8Array(16); crypto.getRandomValues(salt);
+  const saltB64=bytesToB64(salt), iterations=120000;
+  const hash=await pinHash(pin,saltB64,iterations);
+  localStorage.setItem(PIN_KEY,JSON.stringify({version:1,algorithm:'PBKDF2-SHA256',iterations,salt:saltB64,hash}));
+  localStorage.removeItem(PIN_ATTEMPTS_KEY);
+}
+async function pinVerify(pin){
+  const r=pinRecord(); if(!r) return false;
+  const hash=await pinHash(pin,r.salt,r.iterations);
+  let diff=hash.length^r.hash.length;
+  for(let i=0;i<Math.min(hash.length,r.hash.length);i++) diff|=hash.charCodeAt(i)^r.hash.charCodeAt(i);
+  return diff===0;
+}
+function pinAttempts(){ try{ return JSON.parse(localStorage.getItem(PIN_ATTEMPTS_KEY)||'{"count":0,"until":0}'); }catch(e){ return {count:0,until:0}; } }
+function pinDelayMs(count){ return [0,0,2000,5000,10000,30000,60000][Math.min(count,6)]||60000; }
+function pinTrap(event,overlay){
+  if(event.key!=='Tab') return;
+  const items=[...overlay.querySelectorAll('button,input,select,a[href]')].filter(el=>!el.disabled&&el.offsetParent!==null);
+  if(!items.length) return;
+  const first=items[0],last=items[items.length-1];
+  if(event.shiftKey&&document.activeElement===first){ event.preventDefault(); last.focus(); }
+  else if(!event.shiftKey&&document.activeElement===last){ event.preventDefault(); first.focus(); }
+}
+function updatePinUi(){
+  const enabled=pinEnabled();
+  const btn=document.getElementById('pinSettingsBtn');
+  if(btn){ btn.setAttribute('aria-label',enabled?'PIN lock on. Open PIN lock settings':'PIN lock off. Set a PIN lock'); btn.title=enabled?'PIN lock is on. Change or remove it, or lock now.':'Optional PIN screen lock, off until you set a PIN.'; }
+  const status=document.getElementById('pinStatus');
+  if(status) status.textContent=enabled?'PIN lock is on. Auto-lock after 5 minutes idle.':'PIN lock is off.';
+  const current=document.getElementById('pinCurrentWrap'); if(current) current.hidden=!enabled;
+  const remove=document.getElementById('pinRemoveBtn'); if(remove) remove.hidden=!enabled;
+  const lockNow=document.getElementById('pinLockNowBtn'); if(lockNow) lockNow.hidden=!enabled;
+  const save=document.getElementById('pinSaveBtn'); if(save) save.textContent=enabled?'Change PIN':'Set PIN';
+  const label=document.getElementById('pinNewLabel'); if(label) label.textContent=enabled?'New PIN, 4 to 6 digits':'PIN, 4 to 6 digits';
+}
+function lockApp(){
+  if(!pinEnabled()||pinLocked) return;
+  const active=document.activeElement;
+  pinSavedCaret=active&&active.id?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;
+  pinLocked=true;
+  document.documentElement.classList.add('pin-locked');
+  const overlay=document.getElementById('pinLockOverlay');
+  const settings=document.getElementById('pinSettingsOverlay'); if(settings) settings.hidden=true;
+  if(overlay){ overlay.hidden=false; const input=document.getElementById('pinUnlockInput'); if(input){ input.value=''; setTimeout(()=>input.focus(),30); } }
+  playSound('lock');
+}
+function unlockApp(){
+  pinLocked=false; pinLastActivity=Date.now();
+  document.documentElement.classList.remove('pin-locked');
+  const overlay=document.getElementById('pinLockOverlay'); if(overlay) overlay.hidden=true;
+  playSound('unlock');
+  if(pinSavedCaret){ const el=document.getElementById(pinSavedCaret.id); if(el){ el.focus(); try{ el.setSelectionRange(pinSavedCaret.start,pinSavedCaret.end); }catch(e){} } pinSavedCaret=null; }
+}
+function openPinSettings(){
+  pinReturnFocus=document.activeElement;
+  updatePinUi();
+  const overlay=document.getElementById('pinSettingsOverlay');
+  ['pinCurrentInput','pinNewInput','pinConfirmInput'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  const err=document.getElementById('pinSettingsError'); if(err) err.textContent='';
+  if(overlay){ overlay.hidden=false; const first=document.getElementById(pinEnabled()?'pinCurrentInput':'pinNewInput'); setTimeout(()=>first&&first.focus(),30); }
+}
+function closePinSettings(){
+  const overlay=document.getElementById('pinSettingsOverlay'); if(overlay) overlay.hidden=true;
+  if(pinReturnFocus&&pinReturnFocus.focus) pinReturnFocus.focus();
+}
+function initPinLock(){
+  updatePinUi();
+  const settingsBtn=document.getElementById('pinSettingsBtn'); if(settingsBtn) settingsBtn.onclick=openPinSettings;
+  const close=document.getElementById('pinSettingsClose'); if(close) close.onclick=closePinSettings;
+  const settingsOverlay=document.getElementById('pinSettingsOverlay');
+  if(settingsOverlay) settingsOverlay.addEventListener('keydown',e=>{ pinTrap(e,settingsOverlay); if(e.key==='Escape') closePinSettings(); });
+  const lockOverlay=document.getElementById('pinLockOverlay');
+  if(lockOverlay) lockOverlay.addEventListener('keydown',e=>pinTrap(e,lockOverlay));
+  const lockNow=document.getElementById('pinLockNowBtn'); if(lockNow) lockNow.onclick=lockApp;
+  const remove=document.getElementById('pinRemoveBtn');
+  if(remove) remove.onclick=async()=>{
+    const err=document.getElementById('pinSettingsError'); err.textContent='';
+    const current=document.getElementById('pinCurrentInput').value;
+    if(!pinValid(current)||!(await pinVerify(current))){ err.textContent='Current PIN is incorrect.'; playSound('error'); return; }
+    localStorage.removeItem(PIN_KEY); localStorage.removeItem(PIN_ATTEMPTS_KEY);
+    updatePinUi(); closePinSettings(); playSound('success');
+  };
+  const form=document.getElementById('pinSettingsForm');
+  if(form) form.onsubmit=async(e)=>{
+    e.preventDefault();
+    const err=document.getElementById('pinSettingsError'); err.textContent='';
+    const next=document.getElementById('pinNewInput').value;
+    const confirm=document.getElementById('pinConfirmInput').value;
+    if(pinEnabled()){
+      const current=document.getElementById('pinCurrentInput').value;
+      if(!pinValid(current)||!(await pinVerify(current))){ err.textContent='Current PIN is incorrect.'; playSound('error'); return; }
+    }
+    if(!pinValid(next)){ err.textContent='PIN must be 4 to 6 digits.'; playSound('error'); return; }
+    if(next!==confirm){ err.textContent='PINs do not match.'; playSound('error'); return; }
+    try{ await pinSet(next); }catch(ex){ err.textContent='PIN could not be saved on this device.'; playSound('error'); return; }
+    pinLastActivity=Date.now(); updatePinUi(); closePinSettings(); playSound('success');
+  };
+  const unlockForm=document.getElementById('pinUnlockForm');
+  if(unlockForm) unlockForm.onsubmit=async(e)=>{
+    e.preventDefault();
+    const err=document.getElementById('pinUnlockError'); err.textContent='';
+    const input=document.getElementById('pinUnlockInput');
+    const attempts=pinAttempts(); const wait=attempts.until-Date.now();
+    if(wait>0){ err.textContent='Wait '+Math.ceil(wait/1000)+' seconds, then try again.'; playSound('error'); return; }
+    if(pinValid(input.value)&&await pinVerify(input.value)){
+      localStorage.removeItem(PIN_ATTEMPTS_KEY); input.value=''; unlockApp(); return;
+    }
+    const count=(attempts.count||0)+1, delay=pinDelayMs(count);
+    try{ localStorage.setItem(PIN_ATTEMPTS_KEY,JSON.stringify({count,until:Date.now()+delay})); }catch(ex){}
+    input.value=''; input.focus();
+    err.textContent=delay?'Incorrect PIN. Wait '+Math.ceil(delay/1000)+' seconds before trying again.':'Incorrect PIN.';
+    playSound('error');
+  };
+  ['pointerdown','keydown','touchstart','wheel'].forEach(name=>document.addEventListener(name,()=>{ if(!pinLocked) pinLastActivity=Date.now(); },{passive:true,capture:true}));
+  setInterval(()=>{ if(pinEnabled()&&!pinLocked&&Date.now()-pinLastActivity>=PIN_IDLE_MS) lockApp(); },1000);
+  if(pinEnabled()) lockApp();
+}
+
 initSound();
 decorateButtons(document);
 render();
 decorateButtons(document);
 applyTooltips(document);
+initPinLock();
