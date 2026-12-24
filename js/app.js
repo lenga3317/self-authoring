@@ -658,7 +658,7 @@ function bindWrite(step){
   const ta=document.getElementById('answer'); const count=document.getElementById('count');
   const draw=()=>{ count.textContent=words(ta.value)+' words, '+ta.value.length+' characters'; };
   draw(); bindTimer(step.mins||2);
-  ta.addEventListener('input',()=>{ state.answers[step.field]=ta.value; save(); draw(); renderIndex(); updateMeters(); });
+  ta.addEventListener('input',()=>{ state.answers[step.field]=ta.value; save(); draw(); renderIndex(); updateDestiny(); });
   ta.focus();
 }
 function pastReportHtml(){
@@ -837,22 +837,16 @@ function updateStageMarkers(stats,path){
   });
   return states;
 }
-function updateMeters(){
+function updateDestiny(){
   const stats=progressStats();
-  const {goalsDone,strategyDone,totalWords,past,present,overall,pct}=stats;
+  const {goalsDone,past,present,overall,pct}=stats;
   const stageStates=destinyStageStates(past.fraction,present.fraction,stats.futureFraction);
   const currentStage=['Past','Present','Future'][stageStates.indexOf('current')];
   const set=(id,text,aria)=>{const el=document.getElementById(id); if(el){ el.textContent=text; if(aria) el.setAttribute('aria-label',aria); }};
-  const bar=(id,p)=>{const el=document.getElementById(id); const safe=Number.isFinite(p)?Math.min(1,Math.max(0,p)):0; if(el){ el.style.width=Math.round(safe*100)+'%'; const wrap=el.closest('[role="progressbar"]'); if(wrap) wrap.setAttribute('aria-valuenow',String(Math.round(safe*100))); }};
   set('destinyPercent',pct+'%');
   const summary=document.getElementById('destinySummary');
   if(summary){ const text='Destiny progress '+pct+' percent. '+(currentStage?'Current stage: '+currentStage+'. ':'All stages complete. ')+goalsDone+' of 8 goals defined.'; if(summary.textContent!==text) summary.textContent=text; }
   set('destinyLabel',pct===0?'Start writing, take the first step':pct<40?'On the path, keep writing':pct<80?'Halfway to your North Star':pct<100?'Almost there, finish your strategy':'Destiny reached. Now live it, and review weekly.');
-  set('wordMeterText',totalWords.toLocaleString(),totalWords.toLocaleString()+' words written'); bar('wordMeterBar',totalWords/5000);
-  set('goalMeterText',goalsDone+'/8',goalsDone+' of 8 goals defined'); bar('goalMeterBar',goalsDone/8);
-  set('strategyMeterText',strategyDone+'/40',strategyDone+' of 40 goal strategy sections'); bar('strategyMeterBar',strategyDone/40);
-  set('pastMeterText',Math.round(past.fraction*100)+'%', 'Past Authoring '+Math.round(past.fraction*100)+' percent'); bar('pastMeterBar',past.fraction);
-  set('presentMeterText',Math.round(present.fraction*100)+'%', 'Present Authoring '+Math.round(present.fraction*100)+' percent'); bar('presentMeterBar',present.fraction);
   const path=document.getElementById('destinyPath'), traveller=document.getElementById('destinyTraveller');
   if(path&&traveller&&path.getTotalLength){
     const len=path.getTotalLength();
@@ -924,7 +918,7 @@ function render(){
   } else if(step.type==='pastEpochs'){
     let rows=state.past.epochs.map((epoch,i)=>'<div class="past-row"><label for="epoch-'+i+'">Epoch '+(i+1)+'</label><input id="epoch-'+i+'" type="text" data-epoch-title="'+i+'" placeholder="A name for this period of your life" value="'+esc(epoch.title)+'"></div>').join('');
     card.innerHTML=h+'<div class="prompt">Name seven periods that represent your life so far. They can be short or long. Give a crowded period its own epoch rather than forcing unlike years together.</div>'+rows;
-    card.querySelectorAll('[data-epoch-title]').forEach(input=>input.oninput=()=>{ state.past.epochs[+input.dataset.epochTitle].title=input.value; save(); renderIndex(); updateMeters(); });
+    card.querySelectorAll('[data-epoch-title]').forEach(input=>input.oninput=()=>{ state.past.epochs[+input.dataset.epochTitle].title=input.value; save(); renderIndex(); updateDestiny(); });
     const first=card.querySelector('input'); if(first) first.focus();
   } else if(step.type==='pastExperiences'){
     const epoch=state.past.epochs[step.epoch];
@@ -932,28 +926,28 @@ function render(){
     card.innerHTML=h+'<p class="lead">'+esc(epoch.title||('Epoch '+(step.epoch+1)))+'</p><div class="prompt">Describe at least four significant experiences from this epoch, up to six. Include positive and negative experiences. For now, stay with what happened. You will examine the impact next.</div>'+rows;
     const drawCounts=()=>card.querySelectorAll('[data-past-count]').forEach(el=>{ const item=epoch.experiences[+el.dataset.pastCount]; el.textContent=item.description.length+' characters · '+words(item.description)+' words'; });
     drawCounts();
-    card.querySelectorAll('[data-past-title]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastTitle].title=input.value; save(); renderIndex(); updateMeters(); });
-    card.querySelectorAll('[data-past-description]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastDescription].description=input.value; save(); drawCounts(); renderIndex(); updateMeters(); });
+    card.querySelectorAll('[data-past-title]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastTitle].title=input.value; save(); renderIndex(); updateDestiny(); });
+    card.querySelectorAll('[data-past-description]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastDescription].description=input.value; save(); drawCounts(); renderIndex(); updateDestiny(); });
   } else if(step.type==='pastImpact'){
     const epoch=state.past.epochs[step.epoch];
     const items=epoch.experiences.map((experience,i)=>({experience,i})).filter(item=>item.experience.title.trim()||item.experience.description.trim());
     let rows=items.length?items.map(({experience,i})=>'<section class="past-card"><h2>'+esc(experience.title||('Experience '+(i+1)))+'</h2><p class="muted">'+esc(experience.description)+'</p><label for="past-impact-'+i+'">How this shaped you</label><textarea id="past-impact-'+i+'" class="past-text" data-past-impact="'+i+'" placeholder="How did it change your view of yourself, other people, or the world? Aim for about 1,000 characters.">'+esc(experience.impact)+'</textarea><div class="meta"><span>'+experience.impact.length+' characters</span><span>Autosaves as you type.</span></div></section>').join(''):'<p class="empty">No experiences written for this epoch yet. Go back one step and add at least one.</p>';
     card.innerHTML=h+'<p class="lead">'+esc(epoch.title||('Epoch '+(step.epoch+1)))+'</p><div class="prompt">For each experience, write how it contributed to making you who you are today.</div>'+rows;
-    card.querySelectorAll('[data-past-impact]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastImpact].impact=input.value; save(); renderIndex(); updateMeters(); });
+    card.querySelectorAll('[data-past-impact]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastImpact].impact=input.value; save(); renderIndex(); updateDestiny(); });
   } else if(step.type==='pastCritical'){
     const items=pastExperiences();
     const selected=criticalExperiences().length;
     let rows=items.length?items.map(item=>'<label class="critical-row"><input type="checkbox" data-critical-epoch="'+item.epochIndex+'" data-critical-experience="'+item.experienceIndex+'" '+(item.experience.critical?'checked':'')+'><span><strong>'+esc(item.experience.title||'Untitled experience')+'</strong><small>'+esc(item.epoch.title||('Epoch '+(item.epochIndex+1)))+'</small></span></label>').join(''):'<p class="empty">No experiences written yet. Complete the epoch pages first.</p>';
     card.innerHTML=h+'<div class="prompt">Choose the ten experiences that most shaped your life. If you wrote fewer than ten, choose the ones that matter most. Selected: <strong id="criticalCount">'+selected+' / 10</strong></div>'+rows;
     const refresh=()=>{ const count=criticalExperiences().length; const el=document.getElementById('criticalCount'); if(el) el.textContent=count+' / 10'; card.querySelectorAll('[data-critical-epoch]').forEach(box=>{ box.disabled=!box.checked&&count>=10; }); };
-    card.querySelectorAll('[data-critical-epoch]').forEach(box=>box.onchange=()=>{ state.past.epochs[+box.dataset.criticalEpoch].experiences[+box.dataset.criticalExperience].critical=box.checked; save(); refresh(); renderIndex(); updateMeters(); });
+    card.querySelectorAll('[data-critical-epoch]').forEach(box=>box.onchange=()=>{ state.past.epochs[+box.dataset.criticalEpoch].experiences[+box.dataset.criticalExperience].critical=box.checked; save(); refresh(); renderIndex(); updateDestiny(); });
     refresh();
   } else if(step.type==='pastAnalysis'){
     const epoch=state.past.epochs[step.epoch], experience=epoch.experiences[step.experience];
     card.innerHTML=h+'<p class="lead">'+esc(experience.title||'Untitled experience')+'</p><p class="muted">'+esc(epoch.title||('Epoch '+(step.epoch+1)))+'</p><div class="prompt">'+esc(step.prompt)+'</div><label for="pastAnalysis">Your writing</label><textarea id="pastAnalysis" class="tall" placeholder="Aim for about 1,000 characters. Write honestly and in detail.">'+esc(experience[step.field])+'</textarea><div class="meta"><span id="pastAnalysisCount"></span><span>Autosaves as you type.</span></div>';
     const ta=document.getElementById('pastAnalysis'), count=document.getElementById('pastAnalysisCount');
     const draw=()=>{ count.textContent=ta.value.length+' characters · '+words(ta.value)+' words'; };
-    draw(); ta.oninput=()=>{ experience[step.field]=ta.value; save(); draw(); renderIndex(); updateMeters(); }; ta.focus();
+    draw(); ta.oninput=()=>{ experience[step.field]=ta.value; save(); draw(); renderIndex(); updateDestiny(); }; ta.focus();
   } else if(step.type==='pastSummary'){
     const past=pastProgress();
     card.innerHTML=h+'<p class="lead">Your past, written as a story you can understand and tell.</p><p>'+past.described+' experiences described across '+past.epochsDone+' named epochs. '+past.critical+' turning points selected, '+past.analysis+' of 20 deeper analysis sections written.</p><p>Sleep on it before Present Authoring if you can. Notice which memories still carry resentment, shame or fear, and which ones now carry instruction instead.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export full report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button></div><div class="report">'+pastReportHtml()+'</div>';
@@ -986,7 +980,7 @@ function render(){
         module.final=module.final.filter(value=>value!==id);
         module.order=module.order.filter(value=>value!==id);
       }
-      save(); refresh(); renderIndex(); updateMeters();
+      save(); refresh(); renderIndex(); updateDestiny();
     });
     refresh();
   } else if(step.type==='presentFinal'){
@@ -1008,7 +1002,7 @@ function render(){
         module.order=module.order.filter(value=>value!==id);
       }
       const el=document.getElementById('presentFinalCount'); if(el) el.textContent=module.final.length;
-      save(); renderIndex(); updateMeters();
+      save(); renderIndex(); updateDestiny();
     });
   } else if(step.type==='presentRank'){
     const module=state.present[step.module];
@@ -1027,7 +1021,7 @@ function render(){
     const ta=document.getElementById('presentWriting'), count=document.getElementById('presentWritingCount');
     const draw=()=>{ count.textContent=ta.value.length+' characters · '+words(ta.value)+' words'; };
     draw(); bindTimer(3);
-    ta.oninput=()=>{ item[step.field]=ta.value; save(); draw(); renderIndex(); updateMeters(); };
+    ta.oninput=()=>{ item[step.field]=ta.value; save(); draw(); renderIndex(); updateDestiny(); };
     ta.focus();
   } else if(step.type==='presentModuleSummary'){
     const label=step.module==='virtues'?'Virtues':'Faults';
@@ -1106,7 +1100,7 @@ function render(){
   } else if(step.type==='report'){
     card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, save it as PDF, or export it as Markdown.</p>'+backupStatusHtml()+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="exportPdf()">Export PDF</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
   }
-  bindVideoCards(); renderIndex(); save(); updateMeters(); renderBanners(); decorateButtons(document); enhanceAccessibility(card);
+  bindVideoCards(); renderIndex(); save(); updateDestiny(); renderBanners(); decorateButtons(document); enhanceAccessibility(card);
   const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});
 }
