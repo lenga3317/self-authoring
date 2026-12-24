@@ -787,13 +787,15 @@ function destinyStarStyle(overall){
   const p=Number.isFinite(overall)?Math.min(1,Math.max(0,overall)):0;
   return {
     progress:p,
-    scale:0.65+0.6*p,
-    glowPx:2+18*p,
-    glowAlpha:0.25+0.7*p,
-    starOpacity:0.55+0.45*p,
-    haloOpacity:0.05+0.27*p,
-    raysOpacity:p>=1?1:Math.max(0,(p-0.15)/0.85)*0.85,
-    raysScale:0.75+0.25*p
+    scale:0.72+0.53*p,
+    glowPx:6+16*p,
+    glowAlpha:0.45+0.5*p,
+    starOpacity:0.82+0.18*p,
+    haloOpacity:0.34+0.58*p,
+    haloRadius:38+16*p,
+    raysOpacity:0.2+0.8*p,
+    raysScale:0.82+0.28*p,
+    ringOpacity:Math.max(0,(p-0.7)/0.3)*0.38
   };
 }
 function applyDestinyStar(overall){
@@ -804,9 +806,10 @@ function applyDestinyStar(overall){
   if(star){
     star.setAttribute('transform','translate(596 40) scale('+s.scale.toFixed(3)+')');
     star.style.opacity=s.starOpacity.toFixed(3);
-    star.style.filter='drop-shadow(0 0 '+s.glowPx.toFixed(1)+'px rgba(242,193,78,'+s.glowAlpha.toFixed(3)+'))';
+    star.style.filter='drop-shadow(0 0 '+s.glowPx.toFixed(1)+'px rgba(246,196,83,'+s.glowAlpha.toFixed(3)+'))';
   }
-  if(halo) halo.setAttribute('opacity',s.haloOpacity.toFixed(3));
+  if(halo){ halo.setAttribute('opacity',s.haloOpacity.toFixed(3)); halo.setAttribute('r',s.haloRadius.toFixed(1)); }
+  const ring=document.getElementById('destinyRing'); if(ring) ring.setAttribute('opacity',s.ringOpacity.toFixed(3));
   if(rays){
     rays.setAttribute('transform','translate(596 40) scale('+s.raysScale.toFixed(3)+')');
     rays.style.opacity=s.raysOpacity.toFixed(3);
