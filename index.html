@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self Authoring</title>
-<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="icon" href="assets/icon.png?v=1.1.5" type="image/png">
 <meta name="theme-color" content="#f4f6f8">
 <meta name="color-scheme" content="light dark">
+<meta name="app-version" content="1.1.5">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <script>
 /* Appearance before first paint: accent theme, mode and text size.
    Mode defaults to System, so Windows decides light or dark. */
@@ -37,7 +41,7 @@
   if(meta) meta.setAttribute('content',bg[resolved][theme]);
 })();
 </script>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=1.1.5">
 </head>
 <body>
 <a class="skip-link" href="#stepCard">Skip to writing</a>
@@ -121,11 +125,6 @@
         </g>
         <path id="destinyTrack" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C500 52 528 48 560 44" fill="none" stroke="#d9e1e8" stroke-width="7" stroke-linecap="round"/>
         <path id="destinyPath" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C500 52 528 48 560 44" fill="none" stroke="#d9a441" stroke-width="7" stroke-linecap="round"/>
-        <g id="destinyStageMarkers" aria-hidden="true">
-          <g class="stage-marker is-current" id="stageMarkerPast" data-stage="past" data-position="0.2" transform="translate(145 117)"><title>Past Authoring</title><circle class="stage-marker-ring" r="11"/><path class="stage-marker-diamond" d="M0 -7 L7 0 L0 7 L-7 0 Z"/><path class="stage-marker-check" d="M-3.5 0 L-1 2.5 L3.8 -2.8"/><text class="stage-marker-label" y="27">Past</text></g>
-          <g class="stage-marker is-upcoming" id="stageMarkerPresent" data-stage="present" data-position="0.4" transform="translate(247 92)"><title>Present Authoring</title><circle class="stage-marker-ring" r="11"/><path class="stage-marker-diamond" d="M0 -7 L7 0 L0 7 L-7 0 Z"/><path class="stage-marker-check" d="M-3.5 0 L-1 2.5 L3.8 -2.8"/><text class="stage-marker-label" y="-18">Present</text></g>
-          <g class="stage-marker is-upcoming" id="stageMarkerFuture" data-stage="future" data-position="0.82" transform="translate(465 52)"><title>Future Authoring</title><circle class="stage-marker-ring" r="11"/><path class="stage-marker-diamond" d="M0 -7 L7 0 L0 7 L-7 0 Z"/><path class="stage-marker-check" d="M-3.5 0 L-1 2.5 L3.8 -2.8"/><text class="stage-marker-label" y="27">Future</text></g>
-        </g>
         <g class="destiny-book" transform="translate(14 132)" aria-hidden="true">
           <path d="M14 5 C9 1 3 0 0 2 L0 24 C4 22 9 23 14 27 C19 23 24 22 28 24 L28 2 C25 0 19 1 14 5 Z" fill="url(#destinyBookGradient)" stroke="#93c5fd" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M14 5 L14 27 M4 7 C7 6 10 7 12 8 M4 12 C7 11 10 12 12 13 M24 7 C21 6 18 7 16 8 M24 12 C21 11 18 12 16 13" fill="none" stroke="#60a5fa" stroke-width="1.3" stroke-linecap="round"/>
@@ -156,6 +155,13 @@
         </g>
       </svg>
       <p class="visually-hidden" id="destinySummary" aria-live="polite">Destiny progress 0 percent.</p>
+      <div class="meters">
+        <div class="meter"><div class="meter-head"><span class="meter-label">Words written</span><strong class="meter-value" id="wordMeterText" aria-label="0 words written">0</strong></div><div class="meter-bar" role="progressbar" aria-label="Words written progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="wordMeterBar"></div></div><small>Target 5,000 words across Past, Present and Future Authoring</small></div>
+        <div class="meter"><div class="meter-head"><span class="meter-label">Goals defined</span><strong class="meter-value" id="goalMeterText" aria-label="0 of 8 goals defined">0/8</strong></div><div class="meter-bar" role="progressbar" aria-label="Goals defined progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="goalMeterBar"></div></div><small>Title and description for each goal</small></div>
+        <div class="meter"><div class="meter-head"><span class="meter-label">Goal strategy</span><strong class="meter-value" id="strategyMeterText" aria-label="0 of 40 goal strategy sections">0/40</strong></div><div class="meter-bar" role="progressbar" aria-label="Goal strategy progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="strategyMeterBar"></div></div><small>Motives, impact, strategies, obstacles, monitoring</small></div>
+        <div class="meter"><div class="meter-head"><span class="meter-label">Past Authoring</span><strong class="meter-value" id="pastMeterText" aria-label="Past Authoring 0 percent">0%</strong></div><div class="meter-bar" role="progressbar" aria-label="Past Authoring progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pastMeterBar"></div></div><small>Epochs, experiences, impact, ten turning points</small></div>
+        <div class="meter"><div class="meter-head"><span class="meter-label">Present Authoring</span><strong class="meter-value" id="presentMeterText" aria-label="Present Authoring 0 percent">0%</strong></div><div class="meter-bar" role="progressbar" aria-label="Present Authoring progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="presentMeterBar"></div></div><small>Virtues and faults, ranked and written</small></div>
+      </div>
     </section>
     <section id="stepCard" class="card" tabindex="-1" aria-label="Current exercise page"></section>
     <nav class="navrow" aria-label="Exercise navigation">
@@ -191,6 +197,6 @@
 </div>
 <div id="undoToast" class="undo-toast" role="status" aria-live="polite" hidden><span id="undoText"></span><button id="undoBtn" class="btn primary" type="button">Undo</button><button id="undoDismiss" class="btn ghost" type="button">Dismiss</button></div>
 <input id="importFile" type="file" accept="application/json" hidden>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=1.1.5"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 **Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
 [![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-1455d9?style=for-the-badge)](https://lenga3317.github.io/self-authoring/)
-[![Download v1.1.4](https://img.shields.io/badge/Download_v1.1.4-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.4)
+[![Download v1.1.5](https://img.shields.io/badge/Download_v1.1.5-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.5)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
 
 ![Self Authoring app preview](assets/screenshot.png)
@@ -13,8 +13,8 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 ## Quick start
 
 - **Try it now:** open the [live demo](https://lenga3317.github.io/self-authoring/). Writing saves in that browser on that device.
-- **Windows app:** download `Self Authoring.exe` from the [v1.1.4 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.4) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
-- **Run it locally:** download `self-authoring-v1.1.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
+- **Windows app:** download `Self Authoring.exe` from the [v1.1.5 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.5) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
+- **Run it locally:** download `self-authoring-v1.1.5.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
 - **Keep your writing safe:** export a JSON backup after each stage. Clearing browser site data deletes local writing.
 
 ## What I did, and why
@@ -133,7 +133,7 @@ Past Authoring can take up to four hours. Present Authoring takes about two to t
 
 ## Destiny and the North Star
 
-- **Destiny**, overall progress across Past, Present and Future Authoring, animated as a traveller moving along a winding path from an open book, past Past, Present and Future stage markers, toward a golden North Star that is already bright at low progress and grows larger and more radiant to 100%, with a gentle pulse at 25%, 50% and 75%
+- **Destiny**, overall progress across Past, Present and Future Authoring, animated as a traveller moving along a winding path from an open book toward a golden North Star, with five clean meter cards for words written, goals defined, goal strategy, Past Authoring and Present Authoring that is already bright at low progress and grows larger and more radiant to 100%, with a gentle pulse at 25%, 50% and 75%
 
 ## Privacy
 
