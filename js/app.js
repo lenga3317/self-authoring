@@ -739,7 +739,8 @@ function progressStats(){
   const past=pastProgress();
   const present=presentProgress();
   const overall=past.fraction*0.2+present.fraction*0.2+(stageDone/stageFields.length)*0.25+(goalsDone/8)*0.1+(strategyDone/40)*0.25;
-  return {stageDone,stageTotal:stageFields.length,goalsDone,strategyDone,totalWords,past,present,overall,pct:Math.round(overall*100)};
+  const futureFraction=((stageDone/stageFields.length)*0.25+(goalsDone/8)*0.1+(strategyDone/40)*0.25)/0.6;
+  return {stageDone,stageTotal:stageFields.length,goalsDone,strategyDone,totalWords,past,present,futureFraction,overall,pct:Math.round(overall*100)};
 }
 function completionSummaryHtml(stats){
   const topGoal=state.goals[state.order[0]];
@@ -816,20 +817,42 @@ function applyDestinyStar(overall){
   }
   return s;
 }
+
+function destinyStageStates(pastFraction,presentFraction,futureFraction){
+  const fractions=[pastFraction,presentFraction,futureFraction].map(v=>Number.isFinite(v)?Math.min(1,Math.max(0,v)):0);
+  const current=fractions.findIndex(v=>v<0.999);
+  return fractions.map((v,i)=>v>=0.999?'complete':(i===current?'current':'upcoming'));
+}
+function updateStageMarkers(stats,path){
+  const states=destinyStageStates(stats.past.fraction,stats.present.fraction,stats.futureFraction);
+  const ids=['stageMarkerPast','stageMarkerPresent','stageMarkerFuture'];
+  ids.forEach((id,i)=>{
+    const marker=document.getElementById(id); if(!marker) return;
+    marker.classList.remove('is-complete','is-current','is-upcoming');
+    marker.classList.add('is-'+states[i]);
+    if(path&&path.getTotalLength){
+      const point=path.getPointAtLength(path.getTotalLength()*Number(marker.dataset.position||0));
+      marker.setAttribute('transform','translate('+point.x.toFixed(1)+' '+point.y.toFixed(1)+')');
+    }
+  });
+  return states;
+}
 function updateMeters(){
   const stats=progressStats();
   const {goalsDone,strategyDone,totalWords,past,present,overall,pct}=stats;
-  const set=(id,text)=>{const el=document.getElementById(id); if(el) el.textContent=text;};
+  const stageStates=destinyStageStates(past.fraction,present.fraction,stats.futureFraction);
+  const currentStage=['Past','Present','Future'][stageStates.indexOf('current')];
+  const set=(id,text,aria)=>{const el=document.getElementById(id); if(el){ el.textContent=text; if(aria) el.setAttribute('aria-label',aria); }};
   const bar=(id,p)=>{const el=document.getElementById(id); const safe=Number.isFinite(p)?Math.min(1,Math.max(0,p)):0; if(el){ el.style.width=Math.round(safe*100)+'%'; const wrap=el.closest('[role="progressbar"]'); if(wrap) wrap.setAttribute('aria-valuenow',String(Math.round(safe*100))); }};
   set('destinyPercent',pct+'%');
   const summary=document.getElementById('destinySummary');
-  if(summary){ const text='Destiny progress '+pct+' percent. '+goalsDone+' of 8 goals defined.'; if(summary.textContent!==text) summary.textContent=text; }
+  if(summary){ const text='Destiny progress '+pct+' percent. '+(currentStage?'Current stage: '+currentStage+'. ':'All stages complete. ')+goalsDone+' of 8 goals defined.'; if(summary.textContent!==text) summary.textContent=text; }
   set('destinyLabel',pct===0?'Start writing, take the first step':pct<40?'On the path, keep writing':pct<80?'Halfway to your North Star':pct<100?'Almost there, finish your strategy':'Destiny reached. Now live it, and review weekly.');
-  set('wordMeterText',totalWords.toLocaleString()+' words'); bar('wordMeterBar',totalWords/5000);
-  set('goalMeterText',goalsDone+' / 8'); bar('goalMeterBar',goalsDone/8);
-  set('strategyMeterText',strategyDone+' / 40'); bar('strategyMeterBar',strategyDone/40);
-  set('pastMeterText',Math.round(past.fraction*100)+'%'); bar('pastMeterBar',past.fraction);
-  set('presentMeterText',Math.round(present.fraction*100)+'%'); bar('presentMeterBar',present.fraction);
+  set('wordMeterText',totalWords.toLocaleString(),totalWords.toLocaleString()+' words written'); bar('wordMeterBar',totalWords/5000);
+  set('goalMeterText',goalsDone+'/8',goalsDone+' of 8 goals defined'); bar('goalMeterBar',goalsDone/8);
+  set('strategyMeterText',strategyDone+'/40',strategyDone+' of 40 goal strategy sections'); bar('strategyMeterBar',strategyDone/40);
+  set('pastMeterText',Math.round(past.fraction*100)+'%', 'Past Authoring '+Math.round(past.fraction*100)+' percent'); bar('pastMeterBar',past.fraction);
+  set('presentMeterText',Math.round(present.fraction*100)+'%', 'Present Authoring '+Math.round(present.fraction*100)+' percent'); bar('presentMeterBar',present.fraction);
   const path=document.getElementById('destinyPath'), traveller=document.getElementById('destinyTraveller');
   if(path&&traveller&&path.getTotalLength){
     const len=path.getTotalLength();
@@ -838,6 +861,7 @@ function updateMeters(){
     const point=path.getPointAtLength(len*overall);
     traveller.setAttribute('cx',point.x); traveller.setAttribute('cy',point.y);
   }
+  updateStageMarkers(stats,path);
   applyDestinyStar(overall);
   document.body.classList.toggle('destiny-complete',pct>=100);
   if(pct>=100&&!state.review.completedAt){
