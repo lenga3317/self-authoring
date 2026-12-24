@@ -390,3 +390,7 @@ textarea{line-height:1.7}
   .navrow{display:none!important}
   .card>p,.lead,.prompt{max-width:none}
 }
+
+/* Stable index while typing */
+.index{scrollbar-gutter:stable;overflow-anchor:none;contain:layout style}
+html{scrollbar-gutter:stable}
