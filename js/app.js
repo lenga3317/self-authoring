@@ -33,6 +33,13 @@ let state = load();
 let stepIndex = Math.min(state.step || 0, 999);
 let timer = null, timerLeft = 0;
 let previousDestinyPct = null;
+let editingReviewIndex = null;
+let completionReturnFocus = null;
+let searchReturnFocus = null;
+let bannerSignature = '';
+const BACKUP_KEY = 'self-authoring-last-backup';
+const BACKUP_DISMISS_KEY = 'self-authoring-backup-dismissed';
+const UNDO_KEY = 'self-authoring-undo';
 
 function blankExperience(){ return {title:'',description:'',impact:'',critical:false,origins:'',effects:''}; }
 function blankPast(){ return {epochs:Array.from({length:7},()=>({title:'',experiences:Array.from({length:6},blankExperience)}))}; }
@@ -48,20 +55,36 @@ function normalizePast(past){
       experience.critical=item.critical===true;
     });
   });
+  let criticalCount=0;
+  clean.epochs.forEach(epoch=>epoch.experiences.forEach(experience=>{
+    if(experience.critical){ criticalCount++; if(criticalCount>10) experience.critical=false; }
+  }));
   return clean;
 }
 function normalizeState(saved){
-  const clean=Object.assign(blank(),saved||{});
-  clean.answers=saved&&saved.answers&&typeof saved.answers==='object'?saved.answers:{};
+  const clean=blank();
+  if(saved&&typeof saved==='object'){
+    if(saved.answers&&typeof saved.answers==='object'&&!Array.isArray(saved.answers)){
+      Object.entries(saved.answers).forEach(([key,value])=>{
+        if(key==='__proto__'||key==='constructor'||key==='prototype') return;
+        if(typeof value==='string') clean.answers[key]=value;
+      });
+    }
+    clean.planTitle=typeof saved.planTitle==='string'?saved.planTitle:'';
+    clean.planDescription=typeof saved.planDescription==='string'?saved.planDescription:'';
+    clean.step=Number.isFinite(saved.step)?saved.step:0;
+    clean.stepId=typeof saved.stepId==='string'?saved.stepId:null;
+    clean.updated=typeof saved.updated==='string'?saved.updated:null;
+  }
   clean.goals=Array.from({length:8},(_,i)=>{
     const goal=saved&&Array.isArray(saved.goals)?saved.goals[i]:null;
     return {title:goal&&typeof goal.title==='string'?goal.title:'',description:goal&&typeof goal.description==='string'?goal.description:''};
   });
-  clean.order=Array.isArray(clean.order)&&clean.order.length===8?clean.order:[0,1,2,3,4,5,6,7];
+  const orderValid=Array.isArray(saved&&saved.order)&&saved.order.length===8&&new Set(saved.order).size===8&&saved.order.every(n=>Number.isInteger(n)&&n>=0&&n<8);
+  clean.order=orderValid?saved.order.slice():[0,1,2,3,4,5,6,7];
   clean.past=normalizePast(saved&&saved.past);
   clean.present=normalizePresent(saved&&saved.present);
   clean.review=normalizeReview(saved&&saved.review);
-  if(saved&&!saved.stepId) clean.stepId=null;
   return clean;
 }
 function blankPresentModule(){ return {selected:{extraversion:[],openness:[],conscientiousness:[],stability:[],agreeableness:[]},final:[],order:[],writing:{}}; }
@@ -115,8 +138,48 @@ function normalizeReview(review){
   return clean;
 }
 function blank(){ return {answers:{}, goals:Array.from({length:8},()=>({title:'',description:''})), order:[0,1,2,3,4,5,6,7], planTitle:'', planDescription:'', past:blankPast(), present:blankPresent(), review:{completedAt:null,entries:[]}, step:0, stepId:'welcome', updated:null}; }
-function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s && s.answers && Array.isArray(s.goals)) return normalizeState(s); }catch(e){} return blank(); }
-function save(){ state.step=stepIndex; const current=steps()[stepIndex]; if(current) state.stepId=current.id; state.updated=new Date().toISOString(); localStorage.setItem(KEY,JSON.stringify(state)); const el=document.getElementById('saveState'); if(el) el.textContent='Saved on this device at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+function load(){
+  let raw=null;
+  try{ raw=localStorage.getItem(KEY); }catch(e){}
+  if(!raw) return blank();
+  try{
+    const s=JSON.parse(raw);
+    if(s && s.answers && typeof s.answers==='object' && !Array.isArray(s.answers) && Array.isArray(s.goals)) return normalizeState(s);
+    throw new Error('unexpected save shape');
+  }catch(e){
+    // Never silently destroy a save we cannot read: keep the raw copy aside.
+    try{ if(!localStorage.getItem(KEY+'-corrupt-backup')) localStorage.setItem(KEY+'-corrupt-backup',raw); }catch(err){}
+    return blank();
+  }
+}
+let saveFailed=false;
+function save(){
+  state.step=stepIndex;
+  const current=steps()[stepIndex];
+  if(current) state.stepId=current.id;
+  state.updated=new Date().toISOString();
+  const el=document.getElementById('saveState');
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+    saveFailed=false;
+    if(el) el.textContent='Saved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' on this device';
+    const alertEl=document.getElementById('saveAlert'); if(alertEl) alertEl.textContent='';
+  }catch(e){
+    if(el) el.textContent='Warning: could not save on this device. Export a backup JSON now.';
+    const alertEl=document.getElementById('saveAlert'); if(alertEl&&!saveFailed) alertEl.textContent='Warning: your writing could not be saved on this device. Export a backup JSON now.';
+    if(!saveFailed){ saveFailed=true; alert('Your writing could not be saved on this device. Storage may be full or blocked. Export a backup JSON from the report page to keep your writing safe.'); }
+  }
+}
+function stateWritingChars(s){
+  let total=0;
+  const walk=v=>{
+    if(typeof v==='string') total+=v.trim().length;
+    else if(Array.isArray(v)) v.forEach(walk);
+    else if(v&&typeof v==='object') Object.keys(v).forEach(k=>{ if(k!=='updated'&&k!=='stepId') walk(v[k]); });
+  };
+  if(s){ walk(s.answers); walk(s.past); walk(s.present); walk(s.review); walk(s.goals); walk(s.planTitle); walk(s.planDescription); }
+  return total;
+}
 function pastExperiences(){
   const items=[];
   state.past.epochs.forEach((epoch,epochIndex)=>epoch.experiences.forEach((experience,experienceIndex)=>{
@@ -144,6 +207,124 @@ function pastProgress(){
   return {epochsDone,described,impacts,critical:critical.length,analysis,fraction};
 }
 function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+/* Button icons: inline SVG, one style everywhere.
+   HCI: recognition over recall (icon plus visible label), consistency
+   (same size, stroke and label position), natural mapping (icon matches
+   function and direction). Hover tooltips remain on every button. */
+const ICON_PATHS={
+  list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+  import:'<path d="M12 3v10"/><path d="m7 9 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  export:'<path d="M12 13V3"/><path d="m7 7 5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  print:'<path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 13h10v8H7z"/>',
+  prev:'<path d="M20 12H5"/><path d="m11 6-6 6 6 6"/>',
+  next:'<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
+  play:'<path d="M7 4.5v15l13-7.5z"/>',
+  pause:'<path d="M8 5v14M16 5v14"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/>',
+  chevronUp:'<path d="m5 15 7-7 7 7"/>',
+  chevronDown:'<path d="m5 9 7 7 7-7"/>',
+  external:'<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
+  save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4"/><path d="M8 20v-7h8v7"/>',
+  check:'<path d="m4 12.5 5 5L20 6.5"/>',
+  edit:'<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4z"/><path d="m14.5 6.5 3 3"/>',
+  trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
+  undo:'<path d="M8 5 4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  file:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>',
+  braces:'<path d="M8 4c-2 0-3 1-3 3v3c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v3c0 2 1 3 3 3"/><path d="M16 4c2 0 3 1 3 3v3c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v3c0 2-1 3-3 3"/>',
+  markdown:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 17v-6l2.5 3L15 11v6"/>',
+  calendar:'<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/><path d="m9 16 2 2 4-4"/>',
+  palette:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-1 1.6-2.1-.3-1 .5-1.9 1.6-1.9H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><path d="M7.5 10h.01M12 7.5h.01M16.5 10h.01"/>',
+  contrast:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/>',
+  text:'<path d="M5 20 12 4l7 16"/><path d="M8.2 14h7.6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
+  page:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>'
+};
+function iconSvg(name){
+  const path=ICON_PATHS[name]||ICON_PATHS.page;
+  return '<svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+path+'</svg>';
+}
+function iconForButton(el){
+  const id=el.id||'';
+  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock'};
+  if(byId[id]) return byId[id];
+  if(el.dataset){
+    if(el.dataset.loadVideo!==undefined) return 'play';
+    if(el.hasAttribute&&el.hasAttribute('data-go-review')) return 'calendar';
+    if(el.dataset.editReview!==undefined) return 'edit';
+    if(el.dataset.deleteReview!==undefined) return 'trash';
+    if(el.dataset.searchStep!==undefined) return 'search';
+    if(el.dataset.step!==undefined) return 'page';
+    const move=el.dataset.move||el.dataset.presentMove;
+    if(move) return move==='-1'?'chevronUp':'chevronDown';
+  }
+  const onclick=el.getAttribute&&el.getAttribute('onclick')||'';
+  if(/exportPdf/.test(onclick)) return 'file';
+  if(/exportJson/.test(onclick)) return 'braces';
+  if(/exportMarkdown/.test(onclick)) return 'markdown';
+  if(/window\.print/.test(onclick)) return 'print';
+  const href=el.getAttribute&&el.getAttribute('href')||'';
+  if(/youtube\.com\/watch/.test(href)) return 'external';
+  const text=(el.textContent||'').trim();
+  if(text==='Finish') return 'flag';
+  if(/Watch on YouTube/.test(text)) return 'external';
+  if(/Export PDF/.test(text)) return 'file';
+  if(/Export.*JSON|Export backup/.test(text)) return 'braces';
+  if(/Export/.test(text)) return 'export';
+  if(text==='Print') return 'print';
+  if(/Delete/.test(text)) return 'trash';
+  if(/Edit/.test(text)) return 'edit';
+  if(/Save/.test(text)) return 'save';
+  if(/Cancel|Dismiss|Close/.test(text)) return 'close';
+  if(/Remind/.test(text)) return 'clock';
+  if(/weekly review/i.test(text)) return 'calendar';
+  return 'page';
+}
+function setButtonLabel(el,label,iconName){
+  if(!el) return;
+  const name=iconName||iconForButton(el);
+  el.dataset.icon=name;
+  el.innerHTML=iconSvg(name)+'<span class="btn-label">'+esc(label)+'</span>';
+  if(el.id==='nextBtn'||el.id==='prevBtn') el.setAttribute('aria-label',label);
+}
+function decorateButtons(root){
+  const scope=root||document;
+  if(!scope.querySelectorAll) return;
+  scope.querySelectorAll('button, a.btn').forEach(el=>{
+    if(el.querySelector(':scope > .btn-icon')) return;
+    if(el.classList.contains('search-result')){
+      const strong=el.querySelector('strong');
+      const span=el.querySelector('span');
+      el.innerHTML=iconSvg('search')+'<span class="search-result-body">'+(strong?strong.outerHTML:'')+(span?span.outerHTML:'')+'</span>';
+      el.dataset.icon='search';
+      return;
+    }
+    if(el.classList.contains('icon-btn')){
+      const move=el.dataset.move||el.dataset.presentMove;
+      const name=move==='-1'?'chevronUp':'chevronDown';
+      el.dataset.icon=name;
+      el.innerHTML=iconSvg(name)+'<span class="visually-hidden">'+(name==='chevronUp'?'Move up':'Move down')+'</span>';
+      return;
+    }
+    if(el.dataset&&el.dataset.step!==undefined){
+      const label=el.textContent.trim();
+      el.dataset.icon='page';
+      el.innerHTML=iconSvg('page')+'<span class="btn-label">'+esc(label)+'</span>';
+      return;
+    }
+    const label=el.textContent.trim().replace(/\s+/g,' ');
+    if(!label) return;
+    setButtonLabel(el,label);
+  });
+  scope.querySelectorAll('.picker-label[data-icon]').forEach(el=>{
+    if(el.querySelector('.btn-icon')) return;
+    el.innerHTML=iconSvg(el.dataset.icon)+'<span class="btn-label">'+esc(el.textContent.trim())+'</span>';
+  });
+}
+
 function words(s){ return (String(s||'').trim().match(/\S+/g)||[]).length; }
 
 function presentPool(moduleName){
@@ -298,19 +479,21 @@ function isDone(step){
   return false;
 }
 function timerHtml(mins){
-  return '<div class="timer"><span>Suggested writing time</span><strong id="timerText">'+mins+':00</strong><button class="btn secondary" type="button" id="timerStart">Start timer</button><button class="btn ghost" type="button" id="timerReset">Reset</button><span class="muted">Write continuously. Do not edit yet.</span></div>';
+  return '<div class="timer"><span id="timerLabel">Suggested writing time</span><strong id="timerText" aria-live="off" aria-label="Time remaining">'+mins+':00</strong><button class="btn secondary" type="button" id="timerStart" aria-label="Start writing timer">Start timer</button><button class="btn ghost" type="button" id="timerReset" aria-label="Reset writing timer">Reset</button><span class="muted">Write continuously. Do not edit yet.</span></div>';
 }
 function bindTimer(mins){
   timerLeft=mins*60; clearInterval(timer); timer=null;
   const text=document.getElementById('timerText'); if(!text) return;
   const draw=()=>{ text.textContent=Math.floor(timerLeft/60)+':'+String(timerLeft%60).padStart(2,'0'); };
   draw();
-  document.getElementById('timerStart').onclick=e=>{
-    if(timer){ clearInterval(timer); timer=null; e.target.textContent='Start timer'; return; }
-    e.target.textContent='Pause timer';
-    timer=setInterval(()=>{ if(timerLeft>0){timerLeft--;draw();} else {clearInterval(timer);timer=null;e.target.textContent='Start timer'; text.textContent='Time reached';} },1000);
+  const startBtn=document.getElementById('timerStart'), resetBtn=document.getElementById('timerReset');
+  if(!startBtn||!resetBtn) return;
+  startBtn.onclick=e=>{
+    if(timer){ clearInterval(timer); timer=null; setButtonLabel(e.currentTarget||startBtn,'Start timer','play'); (e.currentTarget||startBtn).setAttribute('aria-label','Start writing timer'); return; }
+    setButtonLabel(e.currentTarget||startBtn,'Pause timer','pause'); (e.currentTarget||startBtn).setAttribute('aria-label','Pause writing timer');
+    timer=setInterval(()=>{ if(timerLeft>0){timerLeft--;draw();} else {clearInterval(timer);timer=null;setButtonLabel(startBtn,'Start timer','play'); startBtn.setAttribute('aria-label','Start writing timer'); text.textContent='Time reached';} },1000);
   };
-  document.getElementById('timerReset').onclick=()=>{ clearInterval(timer);timer=null;timerLeft=mins*60;draw(); };
+  resetBtn.onclick=()=>{ clearInterval(timer);timer=null;timerLeft=mins*60;draw(); setButtonLabel(startBtn,'Start timer','play'); startBtn.setAttribute('aria-label','Start writing timer'); };
 }
 function writeHtml(step){
   const val=state.answers[step.field]||'';
@@ -425,15 +608,19 @@ function showCompletionMoment(stats){
   const summary=document.getElementById('completionSummary');
   if(!overlay||!summary) return;
   summary.innerHTML=completionSummaryHtml(stats);
+  completionReturnFocus=document.activeElement;
   overlay.hidden=false;
   document.body.classList.add('completion-open');
-  const close=document.getElementById('completionClose');
-  if(close) close.focus();
+  const first=overlay.querySelector('button');
+  if(first) first.focus();
 }
 function hideCompletionMoment(){
   const overlay=document.getElementById('completionOverlay');
-  if(overlay) overlay.hidden=true;
+  if(!overlay||overlay.hidden) return;
+  overlay.hidden=true;
   document.body.classList.remove('completion-open');
+  if(completionReturnFocus&&completionReturnFocus.focus) completionReturnFocus.focus();
+  completionReturnFocus=null;
 }
 function goToStep(id){
   const index=steps().findIndex(step=>step.id===id);
@@ -443,8 +630,10 @@ function updateMeters(){
   const stats=progressStats();
   const {goalsDone,strategyDone,totalWords,past,present,overall,pct}=stats;
   const set=(id,text)=>{const el=document.getElementById(id); if(el) el.textContent=text;};
-  const bar=(id,p)=>{const el=document.getElementById(id); if(el) el.style.width=Math.min(100,Math.round(p*100))+'%';};
+  const bar=(id,p)=>{const el=document.getElementById(id); const safe=Number.isFinite(p)?Math.min(1,Math.max(0,p)):0; if(el){ el.style.width=Math.round(safe*100)+'%'; const wrap=el.closest('[role="progressbar"]'); if(wrap) wrap.setAttribute('aria-valuenow',String(Math.round(safe*100))); }};
   set('destinyPercent',pct+'%');
+  const summary=document.getElementById('destinySummary');
+  if(summary){ const text='Destiny progress '+pct+' percent. '+goalsDone+' of 8 goals defined.'; if(summary.textContent!==text) summary.textContent=text; }
   set('destinyLabel',pct===0?'Start writing, take the first step':pct<40?'On the path, keep writing':pct<80?'Halfway to your North Star':pct<100?'Almost there, finish your strategy':'Destiny reached. Now live it, and review weekly.');
   set('wordMeterText',totalWords.toLocaleString()+' words'); bar('wordMeterBar',totalWords/5000);
   set('goalMeterText',goalsDone+' / 8'); bar('goalMeterBar',goalsDone/8);
@@ -462,7 +651,7 @@ function updateMeters(){
   document.body.classList.toggle('destiny-complete',pct>=100);
   if(pct>=100&&!state.review.completedAt){
     state.review.completedAt=new Date().toISOString();
-    localStorage.setItem(KEY,JSON.stringify(state));
+    save();
     showCompletionMoment(stats);
   } else if(previousDestinyPct!==null&&previousDestinyPct<100&&pct>=100){
     showCompletionMoment(stats);
@@ -475,22 +664,31 @@ function render(){
   if(stepIndex<0) stepIndex=0;
   const step=list[stepIndex];
   clearInterval(timer); timer=null;
-  document.getElementById('progressBar').style.width=Math.round((stepIndex+1)/list.length*100)+'%';
+  const progressPct=Math.round((stepIndex+1)/list.length*100);
+  document.getElementById('progressBar').style.width=progressPct+'%';
+  const progressWrap=document.getElementById('progressWrap'); if(progressWrap) progressWrap.setAttribute('aria-valuenow',String(progressPct));
   document.getElementById('prevBtn').disabled=stepIndex===0;
-  document.getElementById('nextBtn').textContent=stepIndex===list.length-1?'Finish':'Next';
+  setButtonLabel(document.getElementById('nextBtn'),stepIndex===list.length-1?'Finish':'Next',stepIndex===list.length-1?'flag':'next');
   const card=document.getElementById('stepCard');
-  let h='<div class="eyebrow">'+esc(step.stage)+' · Step '+(stepIndex+1)+' of '+list.length+'</div><h1>'+esc(step.title)+'</h1>';
+  let h='<div class="eyebrow">'+esc(step.stage)+' · Step '+(stepIndex+1)+' of '+list.length+'</div><h1 id="stepTitle">'+esc(step.title)+'</h1>';
   if(step.type==='intro'){
     h+='<p class="lead">Sort yourself out. Marshal your arguments. Put yourself in order.</p>'+
      '<p>This system now holds Past, Present and Future Authoring together. First, write your life story. Then examine your virtues and faults as they are now. Then write your ideal future, a future to avoid, and the goals and strategies that follow.</p>'+
      '<p>Take it over several days. Past Authoring can take up to four hours, Present Authoring about two to three hours across Virtues and Faults, and Future Authoring about two and a half. Sleep between sessions when you can, and take 5 to 10 minute breaks when you need them.</p>'+
     '<p>Write privately and honestly. Brainstorm without criticising yourself. Grammar and spelling do not matter yet.</p>'+
     '<h2>Why this exercise matters</h2><p>Past Authoring tells the truth about where you came from. Present Authoring names the virtues you can build on and the faults that can pull you down. Future Authoring gives you a specified aim and a future to avoid, then turns both into goals and strategies. Together they replace vague guilt and vague hope with a written map.</p>'+
+    '<p class="muted keyboard-help">Keyboard: press / to search your writing. Alt and Left or Right arrow moves between pages when you are not typing.</p>'+
     videoCardHtml('welcome')+
-    '<div class="actions"><button class="btn secondary" type="button" id="importBtn">Import a backup</button><button class="btn danger" type="button" id="resetBtn">Start again, delete saved writing</button></div>';
+    backupStatusHtml()+
+    '<div class="actions"><button class="btn secondary" type="button" id="importBtn">Import a backup</button><button class="btn secondary" type="button" onclick="exportPdf()">Export PDF</button><button class="btn danger" type="button" id="resetBtn">Start again, delete saved writing</button></div>';
     card.innerHTML=h;
     document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
-    document.getElementById('resetBtn').onclick=()=>{ if(confirm('Delete all saved Self Authoring writing on this device? Export a backup first if you want to keep it.')){ state=blank(); stepIndex=0; save(); render(); } };
+    document.getElementById('resetBtn').onclick=()=>{
+      if(!confirm('Delete all saved Self Authoring writing on this device? Export a backup first if you want to keep it.')) return;
+      if(stateWritingChars(state)>=200&&!confirm('This deletes your Past, Present and Future writing, goals and weekly reviews on this device. You can undo it during this session. Delete everything?')) return;
+      snapshotUndo('All saved writing was deleted.');
+      state=blank(); stepIndex=0; previousDestinyPct=null; editingReviewIndex=null; save(); render();
+    };
   } else if(step.type==='pastIntro'){
     card.innerHTML=h+'<p class="lead">Understand where you have been, so the future you choose is built on the truth of your life.</p>'+
     '<p>Divide your life into seven epochs. In each one, describe the experiences that mattered, good and bad. Then look at how they shaped you, choose ten turning points, and examine those more deeply.</p>'+
@@ -644,37 +842,69 @@ function render(){
     if(reviewButton) reviewButton.onclick=()=>goToStep('weekly-review');
   } else if(step.type==='review'){
     const today=new Date().toISOString().slice(0,10);
-    const entries=state.review.entries.slice().reverse().map(entry=>'<article class="review-entry"><h3>'+esc(entry.date||'Undated review')+'</h3>'+(entry.wins?'<p><strong>What moved</strong></p>'+answerHtml(entry.wins):'')+(entry.lessons?'<p><strong>What I learned</strong></p>'+answerHtml(entry.lessons):'')+(entry.next?'<p><strong>Next week</strong></p>'+answerHtml(entry.next):'')+'</article>').join('');
+    const editing=(editingReviewIndex!==null&&state.review.entries[editingReviewIndex])?state.review.entries[editingReviewIndex]:null;
+    if(editingReviewIndex!==null&&!editing) editingReviewIndex=null;
+    const entries=state.review.entries.map((entry,index)=>({entry,index})).reverse().map(({entry,index})=>'<article class="review-entry"><h3>'+esc(entry.date||'Undated review')+'</h3>'+(entry.wins?'<p><strong>What moved</strong></p>'+answerHtml(entry.wins):'')+(entry.lessons?'<p><strong>What I learned</strong></p>'+answerHtml(entry.lessons):'')+(entry.next?'<p><strong>Next week</strong></p>'+answerHtml(entry.next):'')+'<div class="actions"><button class="btn secondary" type="button" data-edit-review="'+index+'">Edit this review</button><button class="btn ghost" type="button" data-delete-review="'+index+'">Delete this review</button></div></article>').join('');
     card.innerHTML=h+'<p class="lead">Ten to twenty minutes, once a week. Judge the plan by what happened, not by mood.</p>'+
-      '<label for="reviewDate">Review date</label><input id="reviewDate" type="date" value="'+today+'">'+
-      '<label for="reviewWins">What moved toward the North Star?</label><textarea id="reviewWins" placeholder="Concrete progress, however small."></textarea>'+
-      '<label for="reviewLessons">What did reality teach you?</label><textarea id="reviewLessons" placeholder="Obstacles, mistakes, surprises, evidence."></textarea>'+
-      '<label for="reviewNext">What is the next week for?</label><textarea id="reviewNext" placeholder="One to three actions tied to your highest goals."></textarea>'+
-      '<div class="actions"><button class="btn primary" type="button" id="saveReviewBtn">Save weekly review</button></div>'+
+      (editing?'<div class="prompt">Editing the review for '+esc(editing.date||'an undated review')+'. Save changes to update that entry, or cancel to leave it as it was.</div>':'')+
+      '<label for="reviewDate">Review date</label><input id="reviewDate" type="date" value="'+esc(editing?editing.date:today)+'">'+
+      '<label for="reviewWins">What moved toward the North Star?</label><textarea id="reviewWins" placeholder="Concrete progress, however small.">'+esc(editing?editing.wins:'')+'</textarea>'+
+      '<label for="reviewLessons">What did reality teach you?</label><textarea id="reviewLessons" placeholder="Obstacles, mistakes, surprises, evidence.">'+esc(editing?editing.lessons:'')+'</textarea>'+
+      '<label for="reviewNext">What is the next week for?</label><textarea id="reviewNext" placeholder="One to three actions tied to your highest goals.">'+esc(editing?editing.next:'')+'</textarea>'+
+      '<div class="actions"><button class="btn primary" type="button" id="saveReviewBtn">'+(editing?'Save changes':'Save weekly review')+'</button>'+(editing?'<button class="btn ghost" type="button" id="cancelReviewEdit">Cancel edit</button>':'')+'</div>'+
       '<h2>Previous reviews</h2>'+(entries||'<p class="empty">No weekly reviews yet.</p>');
     document.getElementById('saveReviewBtn').onclick=()=>{
       const entry={date:document.getElementById('reviewDate').value,wins:document.getElementById('reviewWins').value.trim(),lessons:document.getElementById('reviewLessons').value.trim(),next:document.getElementById('reviewNext').value.trim()};
+      if(!entry.date){ alert('Choose a date for this review first.'); return; }
       if(!entry.wins&&!entry.lessons&&!entry.next){ alert('Write at least one part of the review first.'); return; }
-      state.review.entries.push(entry); save(); render();
+      const result=saveReviewEntry(entry,editingReviewIndex);
+      if(!result.ok){ alert(result.error); return; }
+      editingReviewIndex=null;
+      save(); render();
     };
+    const cancelEdit=document.getElementById('cancelReviewEdit');
+    if(cancelEdit) cancelEdit.onclick=()=>{ editingReviewIndex=null; render(); };
+    card.querySelectorAll('[data-edit-review]').forEach(btn=>btn.onclick=()=>{
+      editingReviewIndex=+btn.dataset.editReview;
+      render();
+      const wins=document.getElementById('reviewWins'); if(wins) wins.focus();
+    });
+    card.querySelectorAll('[data-delete-review]').forEach(btn=>btn.onclick=()=>{
+      const index=+btn.dataset.deleteReview;
+      if(!confirm('Delete this weekly review? You can undo it during this session.')) return;
+      deleteReviewEntry(index);
+    });
   } else if(step.type==='report'){
-    card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, or export it as Markdown.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
+    card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, save it as PDF, or export it as Markdown.</p>'+backupStatusHtml()+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="exportPdf()">Export PDF</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
   }
-  bindVideoCards(); renderIndex(); save(); updateMeters();
-  window.scrollTo({top:0,behavior:'smooth'});
+  bindVideoCards(); renderIndex(); save(); updateMeters(); renderBanners(); decorateButtons(document); enhanceAccessibility(card);
+  const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});
 }
 function renderIndex(){
   const list=steps(); const panel=document.getElementById('indexPanel');
   let h='', lastStage='';
   list.forEach((step,i)=>{
     if(step.stage!==lastStage){ h+='<h2>'+esc(step.stage)+'</h2>'; lastStage=step.stage; }
-    h+='<button type="button" data-step="'+i+'" class="'+(i===stepIndex?'current ':'')+(isDone(step)?'done':'')+'">'+esc(step.title)+'</button>';
+    h+='<button type="button" data-step="'+i+'"'+(i===stepIndex?' aria-current="page"':'')+' class="'+(i===stepIndex?'current ':'')+(isDone(step)?'done':'')+'">'+esc(step.title)+'</button>';
   });
   panel.innerHTML=h;
-  panel.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ stepIndex=+b.dataset.step; panel.classList.remove('open'); render(); });
+  panel.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ stepIndex=+b.dataset.step; panel.classList.remove('open'); if(window.innerWidth<=860) document.getElementById('indexBtn').setAttribute('aria-expanded','false'); render(); });
 }
 function download(name,text,type){
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([text],{type}));
+    a.download=name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    return true;
+  }catch(e){
+    alert('The download could not be started. Try the Print report button and save as PDF instead.');
+    return false;
+  }
 }
 function markdown(){
   let out='# '+(state.planTitle||'Self Authoring Report')+'\n\n'+(state.planDescription||'')+'\n';
@@ -728,7 +958,22 @@ function markdown(){
   return out;
 }
 window.exportMarkdown=()=>download('self-authoring-report.md',markdown(),'text/markdown');
-window.exportJson=()=>download('self-authoring-backup.json',JSON.stringify(state,null,2),'application/json');
+window.exportJson=async()=>{
+  const ok=await download('self-authoring-backup.json',JSON.stringify(state,null,2),'application/json');
+  if(ok) markBackupExported();
+  return ok;
+};
+function exportPdf(){
+  const i=steps().findIndex(s=>s.id==='report');
+  if(i<0) return;
+  stepIndex=i; hideCompletionMoment(); render();
+  const oldTitle=document.title;
+  document.title='Self Authoring Report '+new Date().toISOString().slice(0,10);
+  const restore=()=>{ document.title=oldTitle; };
+  if(window.addEventListener) window.addEventListener('afterprint',restore,{once:true});
+  setTimeout(()=>{ window.print(); setTimeout(restore,1000); },300);
+}
+window.exportPdf=exportPdf;
 document.getElementById('nextBtn').onclick=()=>{
   const list=steps(), step=list[stepIndex];
   if(step.type==='pastExperiences'){
@@ -750,15 +995,49 @@ document.getElementById('nextBtn').onclick=()=>{
     if(!confirm('This section is very short. The exercise works better with more writing. Move on anyway?')) return;
   }
   if(stepIndex<list.length-1){ stepIndex++; render(); }
+  else goToStep('report');
 };
 document.getElementById('prevBtn').onclick=()=>{ if(stepIndex>0){ stepIndex--; render(); } };
-document.getElementById('indexBtn').onclick=()=>document.getElementById('indexPanel').classList.toggle('open');
+document.getElementById('indexBtn').onclick=()=>{
+  const panel=document.getElementById('indexPanel');
+  const btn=document.getElementById('indexBtn');
+  if(window.innerWidth<=860){
+    panel.classList.remove('hidden');
+    document.querySelector('.layout').classList.remove('no-index');
+    const open=panel.classList.toggle('open');
+    btn.setAttribute('aria-expanded',String(open));
+  }else{
+    panel.classList.remove('open');
+    const hidden=panel.classList.toggle('hidden');
+    document.querySelector('.layout').classList.toggle('no-index',hidden);
+    btn.setAttribute('aria-expanded',String(!hidden));
+  }
+};
+document.getElementById('importTopBtn').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('exportBtn').onclick=()=>window.exportMarkdown();
-document.getElementById('printBtn').onclick=()=>{ stepIndex=steps().length-1; render(); setTimeout(()=>window.print(),300); };
+document.getElementById('printBtn').onclick=()=>exportPdf();
 document.getElementById('importFile').onchange=e=>{
-  const file=e.target.files[0]; if(!file) return;
-  file.text().then(text=>{ const s=JSON.parse(text); if(!s.answers||!Array.isArray(s.goals)) throw new Error('bad file'); state=normalizeState(s); resolveStepIndex(); save(); render(); alert('Backup imported.'); })
-  .catch(()=>alert('That backup file could not be imported.'));
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file) return;
+  if(file.size>10*1024*1024){ alert('That file is too large to be a Self Authoring backup. Import accepts the backup JSON file exported by this app.'); return; }
+  file.text().then(text=>{
+    let s;
+    try{ s=JSON.parse(text); }
+    catch(err){ alert('That file is not valid JSON. Import accepts only the backup JSON file exported by this app, not the Markdown report.'); return; }
+    if(s&&s.state&&typeof s.state==='object') s=s.state;
+    if(!s||!s.answers||typeof s.answers!=='object'||Array.isArray(s.answers)||!Array.isArray(s.goals)){
+      alert('That JSON file is not a Self Authoring backup. Nothing was changed.');
+      return;
+    }
+    if(stateWritingChars(state)>=200&&!confirm('Importing replaces all writing currently saved on this device. You can undo it during this session. Replace it with this backup?')) return;
+    snapshotUndo('Import replaced your writing.');
+    state=normalizeState(s);
+    editingReviewIndex=null;
+    previousDestinyPct=null;
+    resolveStepIndex(); save(); render();
+    alert('Backup imported.');
+  }).catch(()=>alert('That backup file could not be read. Nothing was changed.'));
 };
 
 function resolveStepIndex(){
@@ -778,16 +1057,503 @@ const completionExport=document.getElementById('completionExport');
 if(completionExport) completionExport.onclick=()=>{ hideCompletionMoment(); window.exportMarkdown(); };
 const completionReview=document.getElementById('completionReview');
 if(completionReview) completionReview.onclick=()=>goToStep('weekly-review');
-document.addEventListener('keydown',event=>{ if(event.key==='Escape') hideCompletionMoment(); });
-
-/* Theme picker: saved on this device, applies to the whole app */
-(function initTheme(){
-  const select=document.getElementById('themeSelect');
-  const saved=localStorage.getItem('self-authoring-theme')||'north-star';
-  document.documentElement.dataset.theme=saved;
-  if(select){
-    select.value=saved;
-    select.onchange=()=>{ document.documentElement.dataset.theme=select.value; localStorage.setItem('self-authoring-theme',select.value); };
+document.addEventListener('keydown',event=>{
+  const search=document.getElementById('searchOverlay');
+  if(search&&!search.hidden){
+    if(event.key==='Escape'){ event.preventDefault(); closeSearch(); }
+    else if(event.key==='Tab') trapTab(event,search);
+    return;
   }
+  const overlay=document.getElementById('completionOverlay');
+  if(overlay&&!overlay.hidden){
+    if(event.key==='Escape'){ event.preventDefault(); hideCompletionMoment(); }
+    else if(event.key==='Tab') trapTab(event,overlay);
+    return;
+  }
+  const target=event.target;
+  const typing=target&&(target.tagName==='INPUT'||target.tagName==='TEXTAREA'||target.tagName==='SELECT'||target.isContentEditable);
+  if(typing) return;
+  if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+    event.preventDefault(); openSearch(); return;
+  }
+  if(event.altKey&&event.key==='ArrowLeft'){ event.preventDefault(); document.getElementById('prevBtn').click(); }
+  else if(event.altKey&&event.key==='ArrowRight'){ event.preventDefault(); document.getElementById('nextBtn').click(); }
+});
+
+/* Backup reminder, undo, search, multi-tab guard, focus trap */
+function lastBackupDate(){
+  try{
+    const raw=localStorage.getItem(BACKUP_KEY);
+    if(!raw) return null;
+    const date=new Date(raw);
+    return Number.isNaN(date.getTime())?null:date;
+  }catch(e){ return null; }
+}
+function backupDue(now){
+  if(stateWritingChars(state)<200) return false;
+  const last=lastBackupDate();
+  if(!last) return true;
+  const at=now?new Date(now):new Date();
+  return at.getTime()-last.getTime()>=7*24*60*60*1000;
+}
+function backupStatusText(){
+  const last=lastBackupDate();
+  if(!last) return 'Last backup: never on this device. Export a backup JSON to keep your writing safe.';
+  return 'Last backup: '+last.toLocaleDateString([], {day:'numeric',month:'long',year:'numeric'})+' at '+last.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+}
+function backupStatusHtml(){
+  return '<p class="muted backup-status">'+esc(backupStatusText())+'</p>';
+}
+function markBackupExported(now){
+  try{ localStorage.setItem(BACKUP_KEY,(now?new Date(now):new Date()).toISOString()); }catch(e){}
+  document.querySelectorAll('.backup-status').forEach(el=>{ el.textContent=backupStatusText(); });
+  renderBanners(true);
+}
+function backupDismissedToday(){
+  try{ return localStorage.getItem(BACKUP_DISMISS_KEY)===new Date().toISOString().slice(0,10); }catch(e){ return false; }
+}
+const multiTabPeers=new Map();
+function activePeerCount(){
+  const cutoff=Date.now()-9000;
+  multiTabPeers.forEach((seen,id)=>{ if(seen<cutoff) multiTabPeers.delete(id); });
+  return multiTabPeers.size;
+}
+function renderBanners(force){
+  const box=document.getElementById('appBanners');
+  if(!box) return;
+  const peers=activePeerCount();
+  const due=backupDue()&&!backupDismissedToday();
+  const signature=peers+'|'+due+'|'+(lastBackupDate()?lastBackupDate().toISOString():'never');
+  if(!force&&signature===bannerSignature) return;
+  bannerSignature=signature;
+  let h='';
+  if(peers>0) h+='<div class="app-banner warning" role="alert"><strong>Self Authoring is open in another tab or window.</strong><span>Newest writing can be overwritten by the older one. Close one and write in a single place.</span></div>';
+  if(due) h+='<div class="app-banner" role="status"><strong>Back up your writing.</strong><span>'+esc(lastBackupDate()?'Your last backup is over a week old.':'You have real writing saved and no backup yet on this device.')+' A backup JSON keeps it safe if this browser or laptop is lost.</span><button class="btn primary" type="button" id="bannerExportBackup">Export backup</button><button class="btn ghost" type="button" id="bannerDismissBackup">Remind me tomorrow</button></div>';
+  box.innerHTML=h;
+  const exportBtn=document.getElementById('bannerExportBackup');
+  if(exportBtn) exportBtn.onclick=()=>window.exportJson();
+  const dismissBtn=document.getElementById('bannerDismissBackup');
+  if(dismissBtn) dismissBtn.onclick=()=>{
+    try{ localStorage.setItem(BACKUP_DISMISS_KEY,new Date().toISOString().slice(0,10)); }catch(e){}
+    renderBanners(true);
+  };
+  decorateButtons(box);
+  if(typeof applyTooltips==='function') applyTooltips(box);
+}
+function snapshotUndo(label){
+  try{ sessionStorage.setItem(UNDO_KEY,JSON.stringify({label:label,state:state,stepIndex:stepIndex})); }catch(e){}
+  showUndoToast(label);
+}
+function showUndoToast(label){
+  const toast=document.getElementById('undoToast');
+  const text=document.getElementById('undoText');
+  if(!toast||!text) return;
+  text.textContent=label;
+  toast.hidden=false;
+}
+function hideUndoToast(){
+  const toast=document.getElementById('undoToast');
+  if(toast) toast.hidden=true;
+}
+function clearUndo(){
+  try{ sessionStorage.removeItem(UNDO_KEY); }catch(e){}
+  hideUndoToast();
+}
+function restoreUndo(){
+  let raw=null;
+  try{ raw=sessionStorage.getItem(UNDO_KEY); }catch(e){}
+  if(!raw) return false;
+  try{
+    const snapshot=JSON.parse(raw);
+    if(!snapshot||!snapshot.state||!snapshot.state.answers||!Array.isArray(snapshot.state.goals)) return false;
+    state=normalizeState(snapshot.state);
+    editingReviewIndex=null;
+    previousDestinyPct=null;
+    if(Number.isInteger(snapshot.stepIndex)) stepIndex=snapshot.stepIndex;
+    resolveStepIndex();
+    clearUndo();
+    save(); render();
+    return true;
+  }catch(e){ return false; }
+}
+function saveReviewEntry(entry,editingIndex){
+  const duplicate=state.review.entries.findIndex((item,index)=>item.date===entry.date&&index!==editingIndex);
+  if(editingIndex!==null&&editingIndex!==undefined&&state.review.entries[editingIndex]){
+    if(duplicate>=0) return {ok:false,error:'Another review already uses '+entry.date+'. Choose a different date, or edit that review instead.'};
+    state.review.entries[editingIndex]=entry;
+    return {ok:true,edited:true};
+  }
+  if(duplicate>=0){
+    if(!confirm('A review for '+entry.date+' already exists. Replace it with this one?')) return {ok:false,error:'Nothing was changed.'};
+    state.review.entries[duplicate]=entry;
+    return {ok:true,replaced:true};
+  }
+  state.review.entries.push(entry);
+  return {ok:true};
+}
+function deleteReviewEntry(index){
+  if(!state.review.entries[index]) return false;
+  snapshotUndo('Weekly review deleted.');
+  state.review.entries.splice(index,1);
+  if(editingReviewIndex===index) editingReviewIndex=null;
+  save(); render();
+  return true;
+}
+function trapTab(event,container){
+  if(!container||!container.querySelectorAll) return;
+  const focusables=[...container.querySelectorAll('button, input, select, textarea, a[href]')].filter(el=>!el.disabled&&!el.hidden);
+  if(!focusables.length) return;
+  const first=focusables[0], last=focusables[focusables.length-1];
+  if(event.shiftKey&&document.activeElement===first){ event.preventDefault(); last.focus(); }
+  else if(!event.shiftKey&&document.activeElement===last){ event.preventDefault(); first.focus(); }
+}
+function searchEntries(){
+  const list=steps();
+  const byId={};
+  list.forEach(step=>{ byId[step.id]=step; });
+  const entries=[];
+  const add=(stepId,title,text)=>{
+    if(typeof text!=='string'||!text.trim()) return;
+    const step=byId[stepId];
+    entries.push({stepId:step?step.id:'report',title:title||(step?step.title:'Your Report'),text:text});
+  };
+  add('plan','Title Your Ideal Future',state.planTitle);
+  add('plan','Title Your Ideal Future',state.planDescription);
+  stage1.forEach(([id,title])=>add('s1-'+id,title,state.answers[id]));
+  add('ideal','The Ideal Future',state.answers.idealFuture);
+  add('avoid','A Future to Avoid',state.answers.futureToAvoid);
+  state.order.forEach((gi,rank)=>{
+    const goal=state.goals[gi];
+    add('goal-'+gi,'Goal '+(rank+1)+': '+(goal.title||'Untitled'),goal.title);
+    add('goal-'+gi,'Goal '+(rank+1)+': '+(goal.title||'Untitled'),goal.description);
+    strategize.forEach(([key,title])=>add('strat-'+gi+'-'+key,'Goal '+(rank+1)+': '+title,state.answers['goal'+gi+'-'+key]));
+  });
+  const knownAnswers=new Set([...stage1.map(x=>x[0]),'idealFuture','futureToAvoid']);
+  for(let gi=0;gi<8;gi++) strategize.forEach(([key])=>knownAnswers.add('goal'+gi+'-'+key));
+  Object.entries(state.answers).forEach(([key,value])=>{ if(!knownAnswers.has(key)) add('report','Your Report',value); });
+  state.past.epochs.forEach((epoch,epochIndex)=>{
+    add('past-epochs','Seven Epochs of Your Life',epoch.title);
+    epoch.experiences.forEach((experience,experienceIndex)=>{
+      const label=experience.title||('Epoch '+(epochIndex+1)+' experience '+(experienceIndex+1));
+      add('past-experiences-'+epochIndex,label,experience.title);
+      add('past-experiences-'+epochIndex,label,experience.description);
+      add('past-impact-'+epochIndex,label+': How It Shaped You',experience.impact);
+      add('past-analysis-'+epochIndex+'-'+experienceIndex+'-origins',label+': How It Came About',experience.origins);
+      add('past-analysis-'+epochIndex+'-'+experienceIndex+'-effects',label+': What It Changed',experience.effects);
+    });
+  });
+  ['virtues','faults'].forEach(moduleName=>{
+    const label=moduleName==='virtues'?'Virtues':'Faults';
+    state.present[moduleName].final.forEach(id=>add('present-'+moduleName+'-final','Choose Your Final '+label,traitLabel(id)));
+    Object.entries(state.present[moduleName].writing).forEach(([id,item])=>{
+      const base='present-'+moduleName+'-write-'+id.replace(/:/g,'-')+'-';
+      add(base+'story',traitLabel(id)+': A Short Story',item.story);
+      add(base+'alternative',traitLabel(id)+': Alternative Outcome',item.alternative);
+      add(base+'guidelines',traitLabel(id)+': Guidelines for Improvement',item.guidelines);
+    });
+  });
+  state.review.entries.forEach(entry=>{
+    add('weekly-review','Weekly Review '+(entry.date||''),entry.date);
+    add('weekly-review','Weekly Review '+(entry.date||''),entry.wins);
+    add('weekly-review','Weekly Review '+(entry.date||''),entry.lessons);
+    add('weekly-review','Weekly Review '+(entry.date||''),entry.next);
+  });
+  return entries;
+}
+function searchSnippetHtml(text,query){
+  const lower=text.toLowerCase(), at=lower.indexOf(query.toLowerCase());
+  if(at<0) return esc(text.slice(0,140));
+  const start=Math.max(0,at-60), end=Math.min(text.length,at+query.length+80);
+  return (start>0?'...':'')+esc(text.slice(start,at))+'<mark>'+esc(text.slice(at,at+query.length))+'</mark>'+esc(text.slice(at+query.length,end))+(end<text.length?'...':'');
+}
+function searchWriting(query){
+  const q=String(query||'').trim();
+  if(q.length<2) return [];
+  const lower=q.toLowerCase();
+  return searchEntries()
+    .filter(entry=>entry.text.toLowerCase().includes(lower))
+    .slice(0,50)
+    .map(entry=>({stepId:entry.stepId,title:entry.title,text:entry.text,snippetHtml:searchSnippetHtml(entry.text,q)}));
+}
+function renderSearchResults(){
+  const input=document.getElementById('searchInput');
+  const box=document.getElementById('searchResults');
+  if(!input||!box) return;
+  const q=input.value.trim();
+  if(q.length<2){ box.innerHTML='<p class="muted">Type at least two characters to search all your writing.</p>'; return; }
+  const results=searchWriting(q);
+  if(!results.length){ box.innerHTML='<p class="empty">No matches for "'+esc(q)+'".</p>'; return; }
+  box.innerHTML='<p class="muted">'+results.length+' match'+(results.length===1?'':'es')+'</p>'+results.map(result=>
+    '<button class="search-result" type="button" data-search-step="'+esc(result.stepId)+'"><strong>'+esc(result.title)+'</strong><span>'+result.snippetHtml+'</span></button>'
+  ).join('');
+  box.querySelectorAll('[data-search-step]').forEach(btn=>btn.onclick=()=>{
+    const id=btn.dataset.searchStep;
+    closeSearch();
+    goToStep(id);
+  });
+  decorateButtons(box); enhanceAccessibility(box);
+  if(typeof applyTooltips==='function') applyTooltips(box);
+}
+function openSearch(){
+  const overlay=document.getElementById('searchOverlay');
+  const input=document.getElementById('searchInput');
+  if(!overlay||!input) return;
+  searchReturnFocus=document.activeElement;
+  overlay.hidden=false;
+  renderSearchResults();
+  input.focus();
+  if(input.select) input.select();
+}
+function closeSearch(){
+  const overlay=document.getElementById('searchOverlay');
+  if(!overlay||overlay.hidden) return;
+  overlay.hidden=true;
+  const target=searchReturnFocus&&searchReturnFocus.focus?searchReturnFocus:document.getElementById('searchBtn');
+  if(target&&target.focus) target.focus();
+  searchReturnFocus=null;
+}
+(function initUpdates(){
+  const searchBtn=document.getElementById('searchBtn');
+  if(searchBtn) searchBtn.onclick=openSearch;
+  const searchClose=document.getElementById('searchClose');
+  if(searchClose) searchClose.onclick=closeSearch;
+  const searchInput=document.getElementById('searchInput');
+  if(searchInput){
+    searchInput.addEventListener('input',renderSearchResults);
+    searchInput.addEventListener('keydown',event=>{
+      if(event.key==='Enter'){
+        event.preventDefault();
+        const first=document.querySelector('[data-search-step]');
+        if(first) first.click();
+      }
+    });
+  }
+  const undoBtn=document.getElementById('undoBtn');
+  if(undoBtn) undoBtn.onclick=()=>restoreUndo();
+  const undoDismiss=document.getElementById('undoDismiss');
+  if(undoDismiss) undoDismiss.onclick=()=>clearUndo();
+  try{
+    const raw=sessionStorage.getItem(UNDO_KEY);
+    if(raw){ const snapshot=JSON.parse(raw); if(snapshot&&snapshot.label) showUndoToast(snapshot.label); }
+  }catch(e){}
+  /* Multi-tab guard: heartbeat between tabs of the same origin. */
+  const tabId=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  let channel=null;
+  const notePeer=id=>{
+    if(!id||id===tabId) return;
+    const was=activePeerCount()>0;
+    multiTabPeers.set(id,Date.now());
+    if(!was) renderBanners(true);
+  };
+  const announce=type=>{
+    const message={type:type,id:tabId,at:Date.now()};
+    try{ if(channel) channel.postMessage(message); }catch(e){}
+    try{ localStorage.setItem('self-authoring-tab-heartbeat',JSON.stringify(message)); }catch(e){}
+  };
+  try{
+    const existing=JSON.parse(localStorage.getItem('self-authoring-tab-heartbeat')||'null');
+    if(existing&&existing.id!==tabId&&Date.now()-existing.at<9000) notePeer(existing.id);
+  }catch(e){}
+  if(typeof BroadcastChannel!=='undefined'){
+    try{
+      channel=new BroadcastChannel('self-authoring-tabs');
+      channel.onmessage=event=>{
+        const message=event.data||{};
+        if(message.type==='bye'){ multiTabPeers.delete(message.id); renderBanners(true); return; }
+        notePeer(message.id);
+        if(message.type==='hello') announce('heartbeat');
+      };
+    }catch(e){ channel=null; }
+  }
+  if(window.addEventListener){
+    window.addEventListener('storage',event=>{
+      if(event.key!=='self-authoring-tab-heartbeat'||!event.newValue) return;
+      try{
+        const message=JSON.parse(event.newValue);
+        if(message.type==='bye'){ multiTabPeers.delete(message.id); renderBanners(true); return; }
+        notePeer(message.id);
+      }catch(e){}
+    });
+    window.addEventListener('pagehide',()=>announce('bye'));
+  }
+  announce('hello');
+  const heartbeat=setInterval(()=>{
+    announce('heartbeat');
+    const before=bannerSignature;
+    renderBanners();
+    if(before!==bannerSignature) bannerSignature=bannerSignature;
+  },3000);
+  if(heartbeat&&heartbeat.unref) heartbeat.unref();
 })();
+
+/* Appearance: accent theme, System/Light/Dark mode and text size.
+   All saved on this device. Mode defaults to System. */
+const APPEARANCE_THEMES=['north-star','forest','ember','royal','ocean','paper'];
+const APPEARANCE_MODES=['system','light','dark'];
+const TEXT_SIZES=['normal','large','xlarge'];
+const THEME_BG={light:{'north-star':'#f4f6f8',forest:'#eef5ef',ember:'#fdf1ec',royal:'#f3efff',ocean:'#ecfeff',paper:'#faf7f0'},dark:{'north-star':'#0b1220',forest:'#0d1a12',ember:'#1d100b',royal:'#150e2a',ocean:'#06222b',paper:'#1c1917'}};
+function resolveMode(mode,systemDark){
+  if(!APPEARANCE_MODES.includes(mode)) mode='system';
+  return mode==='dark'||(mode==='system'&&systemDark)?'dark':'light';
+}
+function systemPrefersDark(){
+  try{ return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches); }catch(e){ return false; }
+}
+function storedAppearance(){
+  let theme='north-star',mode='system',size='normal';
+  try{
+    theme=localStorage.getItem('self-authoring-theme')||theme;
+    mode=localStorage.getItem('self-authoring-mode')||mode;
+    size=localStorage.getItem('self-authoring-text-size')||size;
+  }catch(e){}
+  if(!APPEARANCE_THEMES.includes(theme)) theme='north-star';
+  if(!APPEARANCE_MODES.includes(mode)) mode='system';
+  if(!TEXT_SIZES.includes(size)) size='normal';
+  return {theme,mode,size};
+}
+function applyAppearance(prefs){
+  const root=document.documentElement;
+  const resolved=resolveMode(prefs.mode,systemPrefersDark());
+  root.dataset.theme=prefs.theme;
+  root.dataset.mode=prefs.mode;
+  root.dataset.resolvedMode=resolved;
+  root.dataset.textSize=prefs.size;
+  root.style.colorScheme=resolved;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content',THEME_BG[resolved][prefs.theme]);
+  return resolved;
+}
+(function initAppearance(){
+  const prefs=storedAppearance();
+  applyAppearance(prefs);
+  const themeSelect=document.getElementById('themeSelect');
+  const modeSelect=document.getElementById('modeSelect');
+  const sizeSelect=document.getElementById('textSizeSelect');
+  if(themeSelect){ themeSelect.value=prefs.theme; themeSelect.onchange=()=>{ prefs.theme=APPEARANCE_THEMES.includes(themeSelect.value)?themeSelect.value:'north-star'; try{ localStorage.setItem('self-authoring-theme',prefs.theme); }catch(e){} applyAppearance(prefs); }; }
+  if(modeSelect){ modeSelect.value=prefs.mode; modeSelect.onchange=()=>{ prefs.mode=APPEARANCE_MODES.includes(modeSelect.value)?modeSelect.value:'system'; try{ localStorage.setItem('self-authoring-mode',prefs.mode); }catch(e){} applyAppearance(prefs); }; }
+  if(sizeSelect){ sizeSelect.value=prefs.size; sizeSelect.onchange=()=>{ prefs.size=TEXT_SIZES.includes(sizeSelect.value)?sizeSelect.value:'normal'; try{ localStorage.setItem('self-authoring-text-size',prefs.size); }catch(e){} applyAppearance(prefs); }; }
+  try{
+    const query=window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange=()=>{ if(prefs.mode==='system') applyAppearance(prefs); };
+    if(query.addEventListener) query.addEventListener('change',onChange);
+    else if(query.addListener) query.addListener(onChange);
+  }catch(e){}
+})();
+
+/* Accessibility labels for dynamic controls */
+function enhanceAccessibility(root){
+  const scope=root||document;
+  if(!scope.querySelectorAll) return;
+  scope.querySelectorAll('textarea, input, select').forEach(field=>{
+    if(field.type==='hidden'||field.getAttribute('aria-label')||field.getAttribute('aria-labelledby')) return;
+    if(field.id&&document.querySelector('label[for="'+field.id+'"]')) return;
+    const wrap=field.closest('label');
+    let label=wrap?wrap.textContent.trim().replace(/\s+/g,' '):'';
+    if(!label){
+      const card=field.closest('section, article, .past-card, .goal-row, .review-entry');
+      const heading=card?card.querySelector('h1,h2,h3,strong'):null;
+      label=(heading?heading.textContent.trim():'')||field.placeholder||field.id||'Writing field';
+    }
+    if(label) field.setAttribute('aria-label',label.slice(0,180));
+  });
+  scope.querySelectorAll('[data-present-trait], [data-present-final]').forEach(box=>{
+    const wrap=box.closest('label');
+    const text=wrap?wrap.textContent.trim().replace(/\s+/g,' '):'';
+    if(text) box.setAttribute('aria-label','Select trait: '+text);
+  });
+  scope.querySelectorAll('[data-critical-epoch]').forEach(box=>{
+    const wrap=box.closest('label');
+    const strong=wrap?wrap.querySelector('strong'):null;
+    const text=strong?strong.textContent.trim():(wrap?wrap.textContent.trim().replace(/\s+/g,' '):'');
+    if(text) box.setAttribute('aria-label','Choose as turning point: '+text.slice(0,140));
+  });
+  scope.querySelectorAll('[data-move], [data-present-move]').forEach(btn=>{
+    const row=btn.closest('.goal-row');
+    const strong=row?row.querySelector('strong'):null;
+    const name=strong?strong.textContent.trim():'this item';
+    const direction=(btn.dataset.move||btn.dataset.presentMove)==='-1'?'up':'down';
+    btn.setAttribute('aria-label','Move '+direction+' in ranking: '+name);
+  });
+  scope.querySelectorAll('[data-edit-review], [data-delete-review]').forEach(btn=>{
+    const entry=btn.closest('.review-entry');
+    const heading=entry?entry.querySelector('h3'):null;
+    const when=heading?heading.textContent.trim():'this review';
+    btn.setAttribute('aria-label',(btn.hasAttribute('data-edit-review')?'Edit weekly review for ':'Delete weekly review for ')+when);
+  });
+  scope.querySelectorAll('[data-load-video]').forEach(btn=>{
+    btn.setAttribute('aria-label','Play video here: '+(btn.dataset.videoTitle||'context video'));
+  });
+  scope.querySelectorAll('a[href*="youtube.com/watch"]').forEach(link=>{
+    const card=link.closest('.video-card');
+    const heading=card?card.querySelector('h2'):null;
+    link.setAttribute('aria-label','Watch on YouTube: '+(heading?heading.textContent.trim():'context video'));
+  });
+  scope.querySelectorAll('[data-search-step]').forEach(btn=>{
+    const strong=btn.querySelector('strong');
+    btn.setAttribute('aria-label','Jump to page: '+(strong?strong.textContent.trim():'search result'));
+  });
+}
+
+
+/* Hover explanations: every button and link explains itself on hover */
+const BUTTON_TIPS={
+  indexBtn:'Show or hide the exercise index. Jump to any page and see what is done.',
+  exportBtn:'Download your full report as a Markdown file you can keep or print.',
+  printBtn:'Open the final report and print it, or save it as a PDF.',
+  prevBtn:'Go back to the previous page. Your writing is already saved. Shortcut: Alt and Left arrow when not typing.',
+  nextBtn:'Save and go to the next page. Shortcut: Alt and Right arrow when not typing.',
+  themeSelect:'Change the accent colours. Your choice is saved on this device.',
+  modeSelect:'System follows your Windows light or dark setting. Light and Dark stay fixed until you change them.',
+  textSizeSelect:'Make the writing text Normal, Large or Extra large. Saved on this device.',
+  timerStart:'Start or pause the suggested writing timer. Write continuously until it ends.',
+  timerReset:'Reset the writing timer to the full suggested time.',
+  importBtn:'Load a backup JSON file you exported earlier. It replaces what is saved here.',
+  importTopBtn:'Load a backup JSON file you exported earlier. It replaces what is saved here.',
+  resetBtn:'Delete all saved writing on this device and start again. Export a backup first if you want to keep it.',
+  saveReviewBtn:'Save this weekly review on this device.',
+  completionReview:'Go to the weekly review page and plan the week ahead.',
+  completionExport:'Download your full report as a Markdown file.',
+  completionClose:'Close this completion card. Your writing stays saved.',
+  searchBtn:'Search all your writing and jump to the page where it lives. Shortcut: press / when not typing.',
+  searchClose:'Close search and return to your writing.',
+  undoBtn:'Restore your writing to how it was before that change.',
+  undoDismiss:'Dismiss this undo option. The change stays.',
+  cancelReviewEdit:'Cancel editing and leave this weekly review unchanged.',
+  bannerExportBackup:'Download a backup JSON file of all your writing now.',
+  bannerDismissBackup:'Hide this backup reminder for today.'
+};
+function tipFor(el){
+  if(el.id&&BUTTON_TIPS[el.id]) return BUTTON_TIPS[el.id];
+  if(el.dataset&&el.dataset.step!==undefined) return 'Jump to: '+el.textContent.trim();
+  if(el.dataset&&el.dataset.loadVideo) return 'Load and play this video inside the app. YouTube loads only when you press play.';
+  if(el.dataset&&(el.dataset.move||el.dataset.presentMove)) return /Move up/.test(el.getAttribute('aria-label')||'')?'Move this up in the ranking. Higher means more important.':'Move this down in the ranking. Lower means less important.';
+  if(el.hasAttribute&&el.hasAttribute('data-go-review')) return 'Go to the weekly review page and plan the week ahead.';
+  if(el.dataset&&el.dataset.searchStep) return 'Jump to this page in your writing.';
+  const text=(el.textContent||'').trim();
+  if(text==='Export PDF') return 'Opens the print dialog. Choose Save as PDF to keep the report as a PDF file.';
+  if(text==='Edit this review') return 'Load this weekly review into the form above so you can change it.';
+  if(text==='Delete this review') return 'Delete this weekly review. You can undo it during this session.';
+  if(/Export.*JSON|Export backup/.test(text)) return 'Download a backup JSON file of all your writing. Import it later to restore or move devices.';
+  if(/Export/.test(text)) return 'Download this report as a Markdown file you can keep or print.';
+  if(text==='Print') return 'Print this report, or save it as a PDF.';
+  if(text==='Watch on YouTube') return 'Open this video on YouTube in your browser.';
+  if(text==='Start weekly review') return 'Go to the weekly review page and plan the week ahead.';
+  return '';
+}
+function applyTooltips(root){
+  (root||document).querySelectorAll('button, a.btn, select').forEach(el=>{
+    if(el.title) return;
+    const tip=tipFor(el);
+    if(tip) el.title=tip;
+  });
+}
+let tooltipQueued=false;
+new MutationObserver(()=>{
+  if(tooltipQueued) return;
+  tooltipQueued=true;
+  setTimeout(()=>{ tooltipQueued=false; decorateButtons(document); applyTooltips(document); enhanceAccessibility(document); },50);
+}).observe(document.body,{childList:true,subtree:true});
+decorateButtons(document);
 render();
+decorateButtons(document);
+applyTooltips(document);

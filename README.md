@@ -3,7 +3,7 @@
 **Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
 [![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-1455d9?style=for-the-badge)](https://lenga3317.github.io/self-authoring/)
-[![Download v1.0](https://img.shields.io/badge/Download_v1.0-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/latest)
+[![Download v1.1.0](https://img.shields.io/badge/Download_v1.1.0-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
 
 ![Self Authoring app preview](assets/screenshot.png)
@@ -13,7 +13,8 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 ## Quick start
 
 - **Try it now:** open the [live demo](https://lenga3317.github.io/self-authoring/). Writing saves in that browser on that device.
-- **Run it locally:** download the [latest release](https://github.com/lenga3317/self-authoring/releases/latest), unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
+- **Windows app:** download `Self Authoring.exe` from the [v1.1.0 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.0) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
+- **Run it locally:** download `self-authoring-v1.1.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
 - **Keep your writing safe:** export a JSON backup after each stage. Clearing browser site data deletes local writing.
 
 ## What I did, and why
@@ -38,6 +39,12 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - Completion moment at Destiny 100%: the North Star gains rotating rays, a starburst summary shows words, Past, Present, goals and strategy, with export and weekly review actions. The completion date is saved with your writing
 - Weekly Review page: date, what moved, what reality taught you, and next week actions. Reviews are saved locally and included in report and Markdown export
 - Theme picker: North Star Navy, Forest, Ember Sunset, Royal Purple, Ocean Teal and Light Paper, saved on your device
+- Mode: System, Light or Dark, defaulting to your system setting, plus Text size Normal, Large or Extra large
+- Search across all your writing from the top bar, with results that jump to the page
+- Backup reminder when your last JSON backup is a week old, undo for delete, reset and import replace, edit weekly reviews in place, and a warning if the app is open in two tabs at once
+- Export as Markdown report, JSON backup, or PDF through the print dialog. Import accepts the JSON backup the app exports, and only that format: JSON to restore, Markdown and PDF to read
+- Icon plus label buttons with hover explanations, grouped in the header as Navigate, File and Appearance, designed on HCI principles: recognition over recall, consistent icons, natural mapping, large targets, clear primary and destructive actions
+- Accessibility: skip link, landmarks, labelled controls, progress bars with values, strong focus outline, 44px targets, reduced motion and Windows High Contrast support, keyboard shortcuts (/ for Search, Alt and arrow keys to move pages)
 - A designed icon: an open book, a winding path, and a compass star to aim at
 
 I am sharing the code so other people can run it locally, learn from it, and do the writing exercise in private, on their own machine.
@@ -46,7 +53,7 @@ I am sharing the code so other people can run it locally, learn from it, and do 
 
 This is my own implementation, inspired by the Self Authoring Suite created by Jordan B. Peterson, Daniel M. Higgins and Robert O. Pihl. Credit to them for the original work. This is not the official Self Authoring Program, and it is not affiliated with or endorsed by its creators.
 
-The Word document I worked from is **not** included in this repository, because that material is not mine to redistribute. If you want the official program, with its full instructions and research behind it, please support the creators and get it from the official Self Authoring site.
+The Word document I worked from is **not** included in this repository, because that material is not mine to redistribute. If you want the official program, with its full instructions and research behind it, please support the creators and get it from the [official Self Authoring site](https://www.selfauthoring.com/about).
 
 The prompts and trait labels in this code are short, functional wording written for this local system. Your answers are yours, and they never leave your device unless you export and share them yourself.
 
@@ -136,7 +143,8 @@ Past Authoring can take up to four hours. Present Authoring takes about two to t
 
 - No account, no login, no upload, no analytics. The only network call is YouTube, and only when you press play on a context video
 - Writing autosaves in browser local storage on your device only and is never sent to YouTube
-- Export Markdown for your report, export JSON as a backup you can import later
+- The Windows exe keeps its own separate storage from the browser version. To move writing between them, export a JSON backup in one and import it in the other
+- Export Markdown or PDF for your report, export JSON as a backup you can import later
 - Do not commit exported reports or backups to GitHub, they are private, and `.gitignore` excludes them
 - Clearing browser site data for localhost will delete saved writing, so export backups
 

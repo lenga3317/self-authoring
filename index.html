@@ -5,37 +5,93 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self Authoring</title>
 <link rel="icon" href="assets/icon.png" type="image/png">
+<meta name="theme-color" content="#f4f6f8">
+<meta name="color-scheme" content="light dark">
+<script>
+/* Appearance before first paint: accent theme, mode and text size.
+   Mode defaults to System, so Windows decides light or dark. */
+(function(){
+  var themes=['north-star','forest','ember','royal','ocean','paper'];
+  var modes=['system','light','dark'];
+  var sizes=['normal','large','xlarge'];
+  var theme='north-star', mode='system', size='normal';
+  try{
+    theme=localStorage.getItem('self-authoring-theme')||theme;
+    mode=localStorage.getItem('self-authoring-mode')||mode;
+    size=localStorage.getItem('self-authoring-text-size')||size;
+  }catch(e){}
+  if(themes.indexOf(theme)<0) theme='north-star';
+  if(modes.indexOf(mode)<0) mode='system';
+  if(sizes.indexOf(size)<0) size='normal';
+  var systemDark=false;
+  try{ systemDark=window.matchMedia('(prefers-color-scheme: dark)').matches; }catch(e){}
+  var resolved=mode==='dark'||(mode==='system'&&systemDark)?'dark':'light';
+  var root=document.documentElement;
+  root.dataset.theme=theme;
+  root.dataset.mode=mode;
+  root.dataset.resolvedMode=resolved;
+  root.dataset.textSize=size;
+  root.style.colorScheme=resolved;
+  var bg={light:{'north-star':'#f4f6f8',forest:'#eef5ef',ember:'#fdf1ec',royal:'#f3efff',ocean:'#ecfeff',paper:'#faf7f0'},dark:{'north-star':'#0b1220',forest:'#0d1a12',ember:'#1d100b',royal:'#150e2a',ocean:'#06222b',paper:'#1c1917'}};
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content',bg[resolved][theme]);
+})();
+</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="topbar">
+<a class="skip-link" href="#stepCard">Skip to writing</a>
+<header class="topbar" aria-label="App controls">
   <div class="brand"><img class="mark" src="assets/icon.png" alt="" aria-hidden="true"><div><strong>Self Authoring</strong><small>Past, Present and Future Authoring, private and local</small></div></div>
   <div class="top-actions">
-    <label class="theme-picker">Theme
-      <select id="themeSelect" aria-label="Change app theme and colour">
-        <option value="north-star">North Star Navy</option>
-        <option value="forest">Forest</option>
-        <option value="ember">Ember Sunset</option>
-        <option value="royal">Royal Purple</option>
-        <option value="ocean">Ocean Teal</option>
-        <option value="paper">Light Paper</option>
-      </select>
-    </label>
-    <button id="indexBtn" class="btn ghost" type="button">Index</button>
-    <button id="exportBtn" class="btn ghost" type="button">Export</button>
-    <button id="printBtn" class="btn ghost" type="button">Print report</button>
+    <div class="header-group" role="group" aria-label="Navigate">
+      <button id="indexBtn" class="btn ghost" type="button" aria-expanded="true" aria-controls="indexPanel" aria-label="Index">Index</button>
+      <button id="searchBtn" class="btn ghost" type="button" aria-label="Search">Search</button>
+    </div>
+    <div class="header-group" role="group" aria-label="File">
+      <button id="importTopBtn" class="btn ghost" type="button" aria-label="Import">Import</button>
+      <button id="exportBtn" class="btn ghost" type="button" aria-label="Export">Export</button>
+      <button id="printBtn" class="btn ghost" type="button" aria-label="Print report">Print report</button>
+    </div>
+    <div class="header-group appearance-group" role="group" aria-label="Appearance">
+      <label class="theme-picker"><span class="picker-label" data-icon="palette">Theme</span>
+        <select id="themeSelect" aria-label="Change app theme and colour">
+          <option value="north-star">North Star Navy</option>
+          <option value="forest">Forest</option>
+          <option value="ember">Ember Sunset</option>
+          <option value="royal">Royal Purple</option>
+          <option value="ocean">Ocean Teal</option>
+          <option value="paper">Light Paper</option>
+        </select>
+      </label>
+      <label class="theme-picker"><span class="picker-label" data-icon="contrast">Mode</span>
+        <select id="modeSelect" aria-label="Colour mode: system, light or dark">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label class="theme-picker"><span class="picker-label" data-icon="text">Text size</span>
+        <select id="textSizeSelect" aria-label="Text size">
+          <option value="normal">Normal</option>
+          <option value="large">Large</option>
+          <option value="xlarge">Extra large</option>
+        </select>
+      </label>
+    </div>
   </div>
 </header>
-<div class="progress-wrap" aria-label="Progress"><div id="progressBar"></div></div>
+<div class="progress-wrap" id="progressWrap" role="progressbar" aria-label="Exercise progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar"></div></div>
+<div id="appBanners" class="app-banners"></div>
 <div class="layout">
-  <aside id="indexPanel" class="index" aria-label="Exercise index"></aside>
-  <main class="main">
+  <nav id="indexPanel" class="index" aria-label="Exercise index"></nav>
+  <main class="main" id="mainContent" aria-label="Writing area">
     <section class="destiny" aria-label="Progress toward your North Star">
       <div class="destiny-head">
         <div><strong>Destiny</strong><small id="destinyLabel">Your path to the North Star</small></div>
         <strong id="destinyPercent">0%</strong>
       </div>
-      <svg id="destinySvg" viewBox="0 0 640 170" role="img" aria-label="Animated path from an open book to a North Star, moving as you write">
+      <svg id="destinySvg" viewBox="0 0 640 170" aria-hidden="true" focusable="false">
         <path id="destinyTrack" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C520 52 550 42 592 34" fill="none" stroke="#d9e1e8" stroke-width="7" stroke-linecap="round"/>
         <path id="destinyPath" d="M42 138 C150 138 150 92 250 92 C350 92 350 52 450 52 C520 52 550 42 592 34" fill="none" stroke="#d9a441" stroke-width="7" stroke-linecap="round"/>
         <text x="18" y="162" class="destiny-book">📖</text>
@@ -48,19 +104,20 @@
           <path d="M0 -26 L6 -7 L26 0 L6 7 L0 26 L-6 7 L-26 0 L-6 -7 Z" fill="#d9a441"/>
         </g>
       </svg>
+      <p class="visually-hidden" id="destinySummary" aria-live="polite">Destiny progress 0 percent.</p>
       <div class="meters">
-        <div class="meter"><div class="meter-head"><span>Words written</span><strong id="wordMeterText">0</strong></div><div class="meter-bar"><div id="wordMeterBar"></div></div><small>Target 5,000 words across Past, Present and Future Authoring</small></div>
-        <div class="meter"><div class="meter-head"><span>Goals defined</span><strong id="goalMeterText">0 / 8</strong></div><div class="meter-bar"><div id="goalMeterBar"></div></div><small>Title and description for each goal</small></div>
-        <div class="meter"><div class="meter-head"><span>Goal strategy</span><strong id="strategyMeterText">0 / 40</strong></div><div class="meter-bar"><div id="strategyMeterBar"></div></div><small>Motives, impact, strategies, obstacles, monitoring</small></div>
-        <div class="meter"><div class="meter-head"><span>Past Authoring</span><strong id="pastMeterText">0%</strong></div><div class="meter-bar"><div id="pastMeterBar"></div></div><small>Epochs, experiences, impact, ten turning points</small></div>
-        <div class="meter"><div class="meter-head"><span>Present Authoring</span><strong id="presentMeterText">0%</strong></div><div class="meter-bar"><div id="presentMeterBar"></div></div><small>Virtues and faults, ranked and written</small></div>
+        <div class="meter"><div class="meter-head"><span>Words written</span><strong id="wordMeterText">0</strong></div><div class="meter-bar" role="progressbar" aria-label="Words written progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="wordMeterBar"></div></div><small>Target 5,000 words across Past, Present and Future Authoring</small></div>
+        <div class="meter"><div class="meter-head"><span>Goals defined</span><strong id="goalMeterText">0 / 8</strong></div><div class="meter-bar" role="progressbar" aria-label="Goals defined progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="goalMeterBar"></div></div><small>Title and description for each goal</small></div>
+        <div class="meter"><div class="meter-head"><span>Goal strategy</span><strong id="strategyMeterText">0 / 40</strong></div><div class="meter-bar" role="progressbar" aria-label="Goal strategy progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="strategyMeterBar"></div></div><small>Motives, impact, strategies, obstacles, monitoring</small></div>
+        <div class="meter"><div class="meter-head"><span>Past Authoring</span><strong id="pastMeterText">0%</strong></div><div class="meter-bar" role="progressbar" aria-label="Past Authoring progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pastMeterBar"></div></div><small>Epochs, experiences, impact, ten turning points</small></div>
+        <div class="meter"><div class="meter-head"><span>Present Authoring</span><strong id="presentMeterText">0%</strong></div><div class="meter-bar" role="progressbar" aria-label="Present Authoring progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="presentMeterBar"></div></div><small>Virtues and faults, ranked and written</small></div>
       </div>
     </section>
-    <section id="stepCard" class="card" aria-live="polite"></section>
+    <section id="stepCard" class="card" tabindex="-1" aria-label="Current exercise page"></section>
     <nav class="navrow" aria-label="Exercise navigation">
-      <button id="prevBtn" class="btn secondary" type="button">Previous</button>
-      <span id="saveState" class="save-state" role="status">Saved on this device</span>
-      <button id="nextBtn" class="btn primary" type="button">Next</button>
+      <button id="prevBtn" class="btn secondary" type="button" aria-label="Previous">Previous</button>
+      <span id="saveState" class="save-state" aria-hidden="true">Saved on this device</span><span id="saveAlert" class="visually-hidden" role="alert"></span>
+      <button id="nextBtn" class="btn primary" type="button" aria-label="Next">Next</button>
     </nav>
     <p class="privacy">Private by design. Nothing you write is uploaded. Your writing is saved only in this browser on this laptop. Context videos load from YouTube only when you press play. Export a backup when you finish a stage.</p>
   </main>
@@ -80,6 +137,15 @@
     </div>
   </section>
 </div>
+<div id="searchOverlay" class="search-overlay" role="dialog" aria-modal="true" aria-labelledby="searchTitle" hidden>
+  <section class="search-card">
+    <div class="search-head"><h2 id="searchTitle">Search your writing</h2><button id="searchClose" class="btn ghost" type="button">Close</button></div>
+    <label for="searchInput">Search Past, Present, Future, goals and weekly reviews</label>
+    <input id="searchInput" type="search" placeholder="Type a word or phrase" autocomplete="off">
+    <div id="searchResults" class="search-results" aria-live="polite"></div>
+  </section>
+</div>
+<div id="undoToast" class="undo-toast" role="status" aria-live="polite" hidden><span id="undoText"></span><button id="undoBtn" class="btn primary" type="button">Undo</button><button id="undoDismiss" class="btn ghost" type="button">Dismiss</button></div>
 <input id="importFile" type="file" accept="application/json" hidden>
 <script src="js/app.js"></script>
 </body>
