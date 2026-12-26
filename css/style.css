@@ -240,7 +240,7 @@ button,a,input,textarea,select,[tabindex]{scroll-margin-top:150px}
 .btn-icon{width:18px;height:18px;flex:0 0 18px;display:block}
 .btn-label{white-space:nowrap}
 .btn:active,.icon-btn:active,.search-result:active{transform:translateY(1px)}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn:disabled,.icon-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .topbar{align-items:center;flex-wrap:wrap}
 .brand{flex:0 1 auto;min-width:210px}
 .top-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;flex:1 1 auto}

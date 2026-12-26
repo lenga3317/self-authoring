@@ -33,6 +33,7 @@ let state = load();
 let stepIndex = Math.min(state.step || 0, 999);
 let timer = null, timerLeft = 0;
 let previousDestinyPct = null;
+let lastRenderedStepId = null;
 let editingReviewIndex = null;
 let completionReturnFocus = null;
 let searchReturnFocus = null;
@@ -631,6 +632,7 @@ function isDone(step){
   if(step.type==='presentWrite') return words((state.present[step.module].writing[step.trait]||{})[step.field])>=20;
   if(step.type==='write') return words(state.answers[step.field])>=20;
   if(step.type==='goal') return !!(state.goals[step.goal].title.trim() && state.goals[step.goal].description.trim());
+  if(step.type==='prioritise') return state.goals.filter(g=>g.title.trim()&&g.description.trim()).length>=6;
   if(step.type==='plan') return !!state.planTitle.trim();
   return false;
 }
@@ -865,6 +867,11 @@ function updateMeters(){
   }
   previousDestinyPct=pct;
 }
+function focusRankButton(card,attr,rank,dir){
+  let btn=card.querySelector('['+attr+'="'+dir+'"][data-rank="'+rank+'"]');
+  if(!btn||btn.disabled) btn=card.querySelector('['+attr+'="'+(-dir)+'"][data-rank="'+rank+'"]');
+  if(btn) btn.focus({preventScroll:true});
+}
 function render(){
   const list=steps();
   if(stepIndex>=list.length) stepIndex=list.length-1;
@@ -993,14 +1000,14 @@ function render(){
     });
   } else if(step.type==='presentRank'){
     const module=state.present[step.module];
-    let rows=module.order.map((id,rank)=>'<div class="goal-row"><span class="rank">'+(rank+1)+'</span><div class="grow"><strong>'+esc(traitLabel(id))+'</strong><small>'+esc(traitDomainLabel(id))+'</small></div><button class="icon-btn" type="button" data-present-move="-1" data-rank="'+rank+'" aria-label="Move up">↑</button><button class="icon-btn" type="button" data-present-move="1" data-rank="'+rank+'" aria-label="Move down">↓</button></div>').join('');
+    let rows=module.order.map((id,rank)=>'<div class="goal-row"><span class="rank">'+(rank+1)+'</span><div class="grow"><strong>'+esc(traitLabel(id))+'</strong><small>'+esc(traitDomainLabel(id))+'</small></div><button class="icon-btn" type="button" data-present-move="-1" data-rank="'+rank+'" aria-label="Move up"'+(rank===0?' disabled':'')+'>↑</button><button class="icon-btn" type="button" data-present-move="1" data-rank="'+rank+'" aria-label="Move down"'+(rank===module.order.length-1?' disabled':'')+'>↓</button></div>').join('');
     card.innerHTML=h+'<div class="prompt">Rank them from most to least important. You will write about them in this order.</div>'+(rows||'<p class="empty">No final traits selected yet. Go back one step.</p>');
     card.querySelectorAll('[data-present-move]').forEach(btn=>btn.onclick=()=>{
       const rank=+btn.dataset.rank, to=rank+(+btn.dataset.presentMove);
       if(to<0||to>=module.order.length) return;
       [module.order[rank],module.order[to]]=[module.order[to],module.order[rank]];
       playSound(+btn.dataset.presentMove<0?'rankUp':'rankDown');
-      save(); render();
+      save(); render(); focusRankButton(card,'data-present-move',to,+btn.dataset.presentMove);
     });
   } else if(step.type==='presentWrite'){
     const item=presentWriting(step.module,step.trait);
@@ -1033,13 +1040,13 @@ function render(){
   } else if(step.type==='prioritise'){
     let rows=state.order.map((gi,rank)=>{
       const g=state.goals[gi];
-      return '<div class="goal-row"><span class="rank">'+(rank+1)+'</span><div class="grow"><strong>'+esc(g.title||('Goal '+(gi+1)+' untitled'))+'</strong><small>'+esc(g.description||'')+'</small></div><button class="icon-btn" type="button" data-move="-1" data-rank="'+rank+'" aria-label="Move up">↑</button><button class="icon-btn" type="button" data-move="1" data-rank="'+rank+'" aria-label="Move down">↓</button></div>';
+      return '<div class="goal-row"><span class="rank">'+(rank+1)+'</span><div class="grow"><strong>'+esc(g.title||('Goal '+(gi+1)+' untitled'))+'</strong><small>'+esc(g.description||'')+'</small></div><button class="icon-btn" type="button" data-move="-1" data-rank="'+rank+'" aria-label="Move up"'+(rank===0?' disabled':'')+'>↑</button><button class="icon-btn" type="button" data-move="1" data-rank="'+rank+'" aria-label="Move down"'+(rank===state.order.length-1?' disabled':'')+'>↓</button></div>';
     }).join('');
     card.innerHTML=h+'<div class="prompt">'+esc(step.prompt)+'</div>'+videoCardHtml('prioritise')+rows;
     card.querySelectorAll('[data-move]').forEach(btn=>btn.onclick=()=>{
       const rank=+btn.dataset.rank, to=rank+(+btn.dataset.move);
       if(to<0||to>=state.order.length) return;
-      [state.order[rank],state.order[to]]=[state.order[to],state.order[rank]]; playSound(+btn.dataset.move<0?'rankUp':'rankDown'); save(); render();
+      [state.order[rank],state.order[to]]=[state.order[to],state.order[rank]]; playSound(+btn.dataset.move<0?'rankUp':'rankDown'); save(); render(); focusRankButton(card,'data-move',to,+btn.dataset.move);
     });
   } else if(step.type==='future'){
     const stats=progressStats();
@@ -1088,8 +1095,11 @@ function render(){
     card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, save it as PDF, or export it as Markdown.</p>'+backupStatusHtml()+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="exportPdf()">Export PDF</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
   }
   bindVideoCards(); renderIndex(); save(); updateMeters(); renderBanners(); decorateButtons(document); enhanceAccessibility(card);
-  const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});
+  if(step.id!==lastRenderedStepId){
+    const reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});
+  }
+  lastRenderedStepId=step.id;
 }
 function updateIndexProgress(){
   const panel=document.getElementById('indexPanel'); if(!panel) return;
