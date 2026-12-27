@@ -831,7 +831,7 @@ function updateMeters(){
   set('destinyPercent',pct+'%');
   const summary=document.getElementById('destinySummary');
   if(summary){ const text='Destiny progress '+pct+' percent. '+goalsDone+' of 8 goals defined.'; if(summary.textContent!==text) summary.textContent=text; }
-  set('wordMeterText',totalWords.toLocaleString(),totalWords.toLocaleString()+' words written'); bar('wordMeterBar',totalWords/5000);
+  set('wordMeterText',totalWords.toLocaleString(),totalWords.toLocaleString()+' words written, target 15,000'); bar('wordMeterBar',totalWords/15000);
   set('goalMeterText',goalsDone+'/8',goalsDone+' of 8 goals defined'); bar('goalMeterBar',goalsDone/8);
   set('strategyMeterText',strategyDone+'/40',strategyDone+' of 40 goal strategy sections'); bar('strategyMeterBar',strategyDone/40);
   set('pastMeterText',Math.round(past.fraction*100)+'%', 'Past Authoring '+Math.round(past.fraction*100)+' percent'); bar('pastMeterBar',past.fraction);
