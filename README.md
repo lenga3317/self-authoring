@@ -3,7 +3,7 @@
 **Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
 [![Try the live demo](https://img.shields.io/badge/Try_the_live_demo-1455d9?style=for-the-badge)](https://lenga3317.github.io/self-authoring/)
-[![Download v1.1.10](https://img.shields.io/badge/Download_v1.1.10-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.10)
+[![Download v1.1.11](https://img.shields.io/badge/Download_v1.1.11-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.11)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
 
 ![Self Authoring app preview](assets/screenshot.png)
@@ -13,8 +13,8 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 ## Quick start
 
 - **Try it now:** open the [live demo](https://lenga3317.github.io/self-authoring/). Writing saves in that browser on that device.
-- **Windows app:** download `Self Authoring.exe` from the [v1.1.10 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.10) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
-- **Run it locally:** download `self-authoring-v1.1.10.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
+- **Windows app:** download `Self Authoring.exe` from the [v1.1.11 release](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.11) and open it. Windows 10 or 11, 64-bit, with WebView2 (already on Windows 11 and most Windows 10). The exe is unsigned, so SmartScreen may warn once: choose More info, then Run anyway.
+- **Run it locally:** download `self-authoring-v1.1.11.zip` from the same release, unzip it, then double-click `Start Self Authoring.bat` on Windows or run `npm start` and open http://localhost:3001.
 - **Keep your writing safe:** export a JSON backup after each stage. Clearing browser site data deletes local writing.
 
 ## What I did, and why
@@ -37,6 +37,7 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - A desktop shortcut on Windows, so I double-click and write, no terminal needed
 - Context videos where they help: an introductory video and significance section on the welcome page, then selected Self Authoring playlist clips before Past, Present, Virtues, Faults, Ideal Future, Future to Avoid, goal planning, prioritising and implementation, each with a short attributed quote. Videos load from YouTube only when you press play, so writing stays private and data is not spent on pages you skip
 - Completion moment at Destiny 100%: the North Star gains rotating rays, a starburst summary shows words, Past, Present, goals and strategy, with export and weekly review actions. The completion date is saved with your writing
+- Achievements: 47 meaningful milestones weighted across Past, Present, Future, goals, strategy, weekly living, depth and completion. Each has a unique archetypal constellation symbol. The Achievements button shows unlocked achievements only; locked ones stay hidden until earned. New unlocks show a banner and sound, already-earned achievements are awarded silently on update, and earned dates persist with your save
 - Weekly Review page: date, what moved, what reality taught you, and next week actions. Reviews are saved locally and included in report and Markdown export
 - Theme picker: North Star Navy, Forest, Ember Sunset, Royal Purple, Ocean Teal and Light Paper, saved on your device
 - Mode: System, Light or Dark, defaulting to your system setting, plus Text size Normal, Large or Extra large
@@ -135,6 +136,7 @@ Past Authoring can take up to four hours. Present Authoring takes about two to t
 ## Destiny and the North Star
 
 - **Destiny**, overall progress across Past, Present and Future Authoring, animated as a traveller moving along a winding path from an open book toward a golden North Star, with five clean meter cards for words written, goals defined, goal strategy, Past Authoring and Present Authoring that is already bright at low progress and grows larger and more radiant to 100%, with a gentle pulse at 25%, 50% and 75%
+- **Achievements** mark real work, not streaks or padding: first epoch, ten turning points, virtues and faults faced, ideal future specified, eight goals, full strategy, weekly reviews, backup, PIN lock, 15,000 words, North Star and Magnum Opus. Bronze, Silver, Gold and Mythic tiers are weighted across the whole exercise
 - **Words written target: 15,000 words** across Past, Present and Future Authoring. It is a depth milestone for the full suite, not the Destiny completion rule. Destiny still completes from the exercise sections, goals and strategy.
 
 ## Privacy

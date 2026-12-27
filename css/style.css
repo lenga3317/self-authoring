@@ -436,3 +436,34 @@ html.pin-locked body>*:not(#pinLockOverlay){visibility:hidden!important}
 }
 @media(forced-colors:active){.more-menu{border:1px solid CanvasText;background:Canvas;color:CanvasText}}
 @media print{.more-menu{display:none!important}}
+
+/* Achievements: archetypal constellation symbols, unlocked only */
+.destiny-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.achievements-btn{color:#fff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.08);display:inline-flex;align-items:center;gap:8px}
+.achievements-btn:hover{border-color:var(--gold);background:rgba(255,255,255,.14)}
+.achievements-overlay{position:fixed;inset:0;z-index:65;display:grid;place-items:start center;padding:24px;background:rgba(5,12,32,.68);backdrop-filter:blur(5px);overflow:auto}
+.achievements-overlay[hidden]{display:none!important}
+.achievements-card{width:min(900px,100%);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.38)}
+.achievements-card h2{margin:0;font-size:32px;line-height:1.15}
+.achievements-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.achievement-card{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:16px;background:linear-gradient(135deg,var(--surface-2),var(--surface));min-width:0}
+.achievement-card h3{margin:2px 0 4px;font-size:20px;line-height:1.2}
+.achievement-card p{margin:0 0 6px;color:var(--lead)}
+.achievement-card small{color:var(--muted)}
+.achievement-card-symbol,.achievement-banner-symbol{flex:0 0 auto;width:92px;height:92px;border-radius:20px;background:radial-gradient(circle at 50% 42%,#1d3a78,#07142e 72%);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(242,193,78,.35),0 10px 28px rgba(7,20,46,.28)}
+.achievement-symbol{width:78px;height:78px;fill:none;stroke:#f2c14e;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 7px rgba(242,193,78,.65))}
+.achievement-symbol .achievement-halo{fill:rgba(242,193,78,.08);stroke:rgba(242,193,78,.28);stroke-width:1}
+.achievement-symbol .achievement-star-dot{fill:#fff3b0;stroke:none}
+.achievement-symbol.tier-bronze{stroke:#e0a06a}.achievement-symbol.tier-silver{stroke:#e5edf7}.achievement-symbol.tier-gold{stroke:#f2c14e}.achievement-symbol.tier-mythic{stroke:#ffe08a;stroke-width:2.6;filter:drop-shadow(0 0 12px rgba(255,224,138,.9))}
+.achievement-banner{position:fixed;right:22px;bottom:22px;z-index:80;display:flex;gap:16px;align-items:center;width:min(520px,calc(100vw - 32px));padding:16px;border:1px solid rgba(242,193,78,.65);border-radius:22px;background:linear-gradient(135deg,#07142e,#12306e);color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.42);animation:achievementIn .45s ease both}
+.achievement-banner[hidden]{display:none!important}
+.achievement-banner-body{flex:1;min-width:0;display:grid;gap:2px}
+.achievement-banner-body strong{font-size:24px;line-height:1.15}
+.achievement-banner-body span{color:#dbe7ff}
+.achievement-banner-body small{color:#f2c14e}
+.achievement-banner .btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}
+@keyframes achievementIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-width:760px){.achievements-list{grid-template-columns:1fr}.achievements-card{padding:20px}.achievement-banner{right:16px;bottom:16px;align-items:flex-start}.achievement-card-symbol,.achievement-banner-symbol{width:76px;height:76px}.achievement-symbol{width:64px;height:64px}.destiny-actions{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.achievement-banner{animation:none}.achievement-symbol{filter:none}}
+@media(forced-colors:active){.achievements-card,.achievement-card,.achievement-banner{border:1px solid CanvasText;background:Canvas;color:CanvasText}.achievement-card-symbol,.achievement-banner-symbol{background:Canvas;border:1px solid CanvasText}.achievement-symbol{stroke:CanvasText;filter:none}.achievement-banner-body span,.achievement-banner-body small{color:CanvasText}}
+@media print{.achievements-overlay,.achievement-banner,.achievements-btn{display:none!important}}

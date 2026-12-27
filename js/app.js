@@ -86,6 +86,7 @@ function normalizeState(saved){
   clean.past=normalizePast(saved&&saved.past);
   clean.present=normalizePresent(saved&&saved.present);
   clean.review=normalizeReview(saved&&saved.review);
+  clean.achievements=normalizeAchievements(saved&&saved.achievements);
   return clean;
 }
 function blankPresentModule(){ return {selected:{extraversion:[],openness:[],conscientiousness:[],stability:[],agreeableness:[]},final:[],order:[],writing:{}}; }
@@ -138,7 +139,22 @@ function normalizeReview(review){
   }));
   return clean;
 }
-function blank(){ return {answers:{}, goals:Array.from({length:8},()=>({title:'',description:''})), order:[0,1,2,3,4,5,6,7], planTitle:'', planDescription:'', past:blankPast(), present:blankPresent(), review:{completedAt:null,entries:[]}, step:0, stepId:'welcome', updated:null}; }
+function blankAchievements(){ return {initialized:false,earned:{},externalBaseline:{backup:null,pin:false}}; }
+function normalizeAchievements(source){
+  const clean=blankAchievements();
+  if(!source||typeof source!=='object') return clean;
+  clean.initialized=source.initialized===true;
+  if(source.earned&&typeof source.earned==='object'&&!Array.isArray(source.earned)){
+    Object.entries(source.earned).slice(0,100).forEach(([id,date])=>{
+      if(/^[a-z0-9-]+$/.test(id)&&typeof date==='string'&&!Number.isNaN(Date.parse(date))) clean.earned[id]=date;
+    });
+  }
+  const base=source.externalBaseline&&typeof source.externalBaseline==='object'?source.externalBaseline:{};
+  clean.externalBaseline.backup=typeof base.backup==='string'&&!Number.isNaN(Date.parse(base.backup))?base.backup:null;
+  clean.externalBaseline.pin=base.pin===true;
+  return clean;
+}
+function blank(){ return {answers:{}, goals:Array.from({length:8},()=>({title:'',description:''})), order:[0,1,2,3,4,5,6,7], planTitle:'', planDescription:'', past:blankPast(), present:blankPresent(), review:{completedAt:null,entries:[]}, achievements:blankAchievements(), step:0, stepId:'welcome', updated:null}; }
 function load(){
   let raw=null;
   try{ raw=localStorage.getItem(KEY); }catch(e){}
@@ -170,6 +186,7 @@ function save(){
     const alertEl=document.getElementById('saveAlert'); if(alertEl&&!saveFailed) alertEl.textContent='Warning: your writing could not be saved on this device. Export a backup JSON now.';
     if(!saveFailed){ saveFailed=true; alert('Your writing could not be saved on this device. Storage may be full or blocked. Export a backup JSON from the report page to keep your writing safe.'); }
   }
+  if(typeof scheduleAchievementCheck==='function') scheduleAchievementCheck();
 }
 function stateWritingChars(s){
   let total=0;
@@ -254,7 +271,7 @@ function iconSvg(name){
 }
 function iconForButton(el){
   const id=el.id||'';
-  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker',pinSettingsBtn:'lock',lockBtn:'lock',moreBtn:'more',pinUnlockBtn:'lock',pinSaveBtn:'lock',pinRemoveBtn:'trash',pinLockNowBtn:'lock',pinSettingsClose:'close'};
+  const byId={indexBtn:'list',searchBtn:'search',importTopBtn:'import',importBtn:'import',exportBtn:'export',printBtn:'print',prevBtn:'prev',nextBtn:'next',timerStart:'play',timerReset:'reset',resetBtn:'trash',saveReviewBtn:'save',completionReview:'calendar',completionExport:'export',completionClose:'close',searchClose:'close',undoBtn:'undo',undoDismiss:'close',cancelReviewEdit:'close',bannerExportBackup:'braces',bannerDismissBackup:'clock',soundBtn:'speaker',pinSettingsBtn:'lock',lockBtn:'lock',moreBtn:'more',pinUnlockBtn:'lock',pinSaveBtn:'lock',pinRemoveBtn:'trash',pinLockNowBtn:'lock',pinSettingsClose:'close',achievementsBtn:'star',achievementsClose:'close',achievementBannerClose:'close'};
   if(byId[id]) return byId[id];
   if(el.dataset){
     if(el.dataset.loadVideo!==undefined) return 'play';
@@ -367,6 +384,16 @@ const SOUND_NOTES={
   lock:[[523.25,0,.07,.026,'sine'],[392,.06,.10,.026,'sine']],
   unlock:[[392,0,.07,.026,'sine'],[587.33,.06,.10,.026,'sine']]
 };
+/* Achievement sounds: family sets pitch, tier sets length. */
+(function(){
+  const families={past:392,present:523.25,future:440,living:587.33,vault:349.23,depth:329.63,mythic:392};
+  const steps=[1,1.25,1.5,2,2.5];
+  Object.entries(families).forEach(([family,base])=>{
+    [['Bronze',1],['Silver',2],['Gold',3],['Mythic',5]].forEach(([tier,count])=>{
+      SOUND_NOTES['achievement'+family[0].toUpperCase()+family.slice(1)+tier]=steps.slice(0,count).map((ratio,i)=>[base*ratio,i*.11,.16,.030,'sine']);
+    });
+  });
+})();
 let soundEnabled=(function(){
   try{
     const saved=localStorage.getItem(SOUND_KEY);
@@ -902,7 +929,7 @@ function render(){
       if(!confirm('Delete all saved Self Authoring writing on this device? Export a backup first if you want to keep it.')){ playSound('cancel'); return; }
       if(stateWritingChars(state)>=200&&!confirm('This deletes your Past, Present and Future writing, goals and weekly reviews on this device. You can undo it during this session. Delete everything?')){ playSound('cancel'); return; }
       snapshotUndo('All saved writing was deleted.');
-      state=blank(); stepIndex=0; previousDestinyPct=null; editingReviewIndex=null; save(); render();
+      state=blank(); resetAchievementsAfterReset(); stepIndex=0; previousDestinyPct=null; editingReviewIndex=null; save(); render();
     };
   } else if(step.type==='pastIntro'){
     card.innerHTML=h+'<p class="lead">Understand where you have been, so the future you choose is built on the truth of your life.</p>'+
@@ -1275,6 +1302,7 @@ document.getElementById('importFile').onchange=e=>{
     if(stateWritingChars(state)>=200&&!confirm('Importing replaces all writing currently saved on this device. You can undo it during this session. Replace it with this backup?')){ playSound('cancel'); return; }
     snapshotUndo('Import replaced your writing.');
     state=normalizeState(s);
+    checkAchievements({silent:true});
     editingReviewIndex=null;
     previousDestinyPct=null;
     resolveStepIndex(); save(); render(); playSound('success');
@@ -1300,6 +1328,12 @@ if(completionExport) completionExport.onclick=()=>{ hideCompletionMoment(); wind
 const completionReview=document.getElementById('completionReview');
 if(completionReview) completionReview.onclick=()=>goToStep('weekly-review');
 document.addEventListener('keydown',event=>{
+  const achievements=document.getElementById('achievementsOverlay');
+  if(achievements&&!achievements.hidden){
+    if(event.key==='Escape'){ event.preventDefault(); closeAchievements(); }
+    else if(event.key==='Tab') trapTab(event,achievements);
+    return;
+  }
   const search=document.getElementById('searchOverlay');
   if(search&&!search.hidden){
     if(event.key==='Escape'){ event.preventDefault(); closeSearch(); }
@@ -1350,6 +1384,7 @@ function markBackupExported(now){
   try{ localStorage.setItem(BACKUP_KEY,(now?new Date(now):new Date()).toISOString()); }catch(e){}
   document.querySelectorAll('.backup-status').forEach(el=>{ el.textContent=backupStatusText(); });
   renderBanners(true);
+  scheduleAchievementCheck(350);
 }
 function backupDismissedToday(){
   try{ return localStorage.getItem(BACKUP_DISMISS_KEY)===new Date().toISOString().slice(0,10); }catch(e){ return false; }
@@ -1414,6 +1449,7 @@ function restoreUndo(){
     if(Number.isInteger(snapshot.stepIndex)) stepIndex=snapshot.stepIndex;
     resolveStepIndex();
     clearUndo();
+    suppressAchievementCheckUntil=Date.now()+1500;
     save(); render(); playSound('undo');
     return true;
   }catch(e){ return false; }
@@ -1771,7 +1807,10 @@ const BUTTON_TIPS={
   pinSaveBtn:'Save this PIN. The app will lock on reopen and after 5 minutes idle.',
   pinRemoveBtn:'Remove the PIN lock. Your current PIN is required.',
   pinLockNowBtn:'Lock Self Authoring now. Your writing stays saved.',
-  pinSettingsClose:'Close PIN lock settings.'
+  pinSettingsClose:'Close PIN lock settings.',
+  achievementsBtn:'View unlocked achievements. Locked achievements stay hidden until earned.',
+  achievementsClose:'Close achievements and return to your writing.',
+  achievementBannerClose:'Dismiss this achievement banner.'
 };
 function tipFor(el){
   if(el.id&&BUTTON_TIPS[el.id]) return BUTTON_TIPS[el.id];
@@ -1906,7 +1945,7 @@ function initPinLock(){
     const current=document.getElementById('pinCurrentInput').value;
     if(!pinValid(current)||!(await pinVerify(current))){ err.textContent='Current PIN is incorrect.'; playSound('error'); return; }
     localStorage.removeItem(PIN_KEY); localStorage.removeItem(PIN_ATTEMPTS_KEY);
-    updatePinUi(); closePinSettings(); playSound('success');
+    updatePinUi(); closePinSettings(); playSound('success'); scheduleAchievementCheck(350);
   };
   const form=document.getElementById('pinSettingsForm');
   if(form) form.onsubmit=async(e)=>{
@@ -1921,7 +1960,7 @@ function initPinLock(){
     if(!pinValid(next)){ err.textContent='PIN must be 4 to 6 digits.'; playSound('error'); return; }
     if(next!==confirm){ err.textContent='PINs do not match.'; playSound('error'); return; }
     try{ await pinSet(next); }catch(ex){ err.textContent='PIN could not be saved on this device.'; playSound('error'); return; }
-    pinLastActivity=Date.now(); updatePinUi(); closePinSettings(); playSound('success');
+    pinLastActivity=Date.now(); updatePinUi(); closePinSettings(); playSound('success'); scheduleAchievementCheck(350);
   };
   const unlockForm=document.getElementById('pinUnlockForm');
   if(unlockForm) unlockForm.onsubmit=async(e)=>{
@@ -1988,10 +2027,278 @@ function initMoreMenu(){
   });
 }
 
+/* Achievements: meaningful milestones, weighted across the exercise.
+   Locked achievements are never rendered. Checks are debounced off the
+   typing path, banners queue one at a time and never steal focus. */
+const ACHIEVEMENT_TIER_POINTS={Bronze:1,Silver:2,Gold:3,Mythic:5};
+const ACHIEVEMENT_SYMBOLS={
+  gate:'M14 54V24l18-12 18 12v30M14 34h36M32 54V34M23 54V28M41 54V28',
+  bridge:'M6 42h52M10 42v10M20 42v10M32 42v10M44 42v10M54 42v10M8 42c7-14 13-20 24-20s17 6 24 20M18 34v-8M32 30V20M46 34v-8',
+  candle:'M32 8c6 8 6 14 0 20-6-6-6-12 0-20ZM25 34h14v20H25zM18 54h28M32 34v-6',
+  cairn:'M18 52h28M22 42h20l4 10H18zM25 32h14l3 10H22zM28 22h8l3 10H25zM32 12l4 10h-8z',
+  river:'M10 12c16 6-4 14 12 20s-4 14 12 20M24 10c16 6-4 14 12 20s-4 14 12 20M8 52h48',
+  labyrinth:'M12 12h40v40H22V24h20v18H32M12 32h10M42 42h10',
+  roots:'M32 8v18M32 26C24 32 18 36 12 52M32 26c0 10-2 18-6 28M32 26c2 10 4 18 8 28M32 26c8 6 14 10 20 26M20 18h24',
+  tree:'M32 54V30M32 30C20 28 14 20 16 10c10 0 16 6 16 14 0-8 6-14 16-14 2 10-4 18-16 20M32 38l-10-8M32 42l12-10M20 54h24',
+  scroll:'M20 10h28v38H20zM20 10c-6 0-8 5-4 8 3 2 4 0 4-4M20 48c-6 0-8 5-4 8 3 2 4 0 4-4M48 10v38M27 22h14M27 30h14M27 38h10',
+  scales:'M32 10v38M18 52h28M14 18h36M14 18l-7 16h14zM50 18l-7 16h14zM7 34c4 5 10 5 14 0M43 34c4 5 10 5 14 0M32 10l-6 8M32 10l6 8',
+  crown:'M12 46l-4-26 16 12L32 14l8 18 16-12-4 26zM12 54h40M32 28l4 8-4 8-4-8z',
+  quill:'M50 8C34 12 20 28 14 50l-4 8 8-4C40 48 52 30 50 8ZM18 46c8-12 18-22 28-30M14 54c8-2 14-6 20-12',
+  laurel:'M32 54c-14-4-22-16-22-34 12 2 20 10 22 24 2-14 10-22 22-24 0 18-8 30-22 34ZM18 36l-8-2M22 26l-8-6M46 36l8-2M42 26l8-6',
+  phoenix:'M32 54c-2-12-12-16-22-18 8-2 12-8 12-18 6 6 8 10 10 16 2-8 6-14 14-20-2 8 0 14 6 18-10 2-18 8-20 22ZM32 34l-6 10h12zM24 54h16',
+  mirror:'M32 8a16 20 0 1 0 0 40 16 20 0 1 0 0-40ZM32 48v8M22 56h20M24 24l10-8M28 34l12-12',
+  crackedMirror:'M32 8a16 20 0 1 0 0 40 16 20 0 1 0 0-40ZM32 12l-6 12 10 6-8 14M26 24l-10-4M36 30l12-6M32 48v8M22 56h20',
+  keyhole:'M32 10a14 16 0 1 0 0 32 14 16 0 1 0 0-32ZM32 28l-6 22h12zM25 22h.01M39 22h.01',
+  shield:'M32 6l20 7v16c0 15-8 24-20 29C20 53 12 44 12 29V13zM32 16v30M20 24l12 8 12-8',
+  obsidian:'M32 6l18 18-8 30H22L14 24zM14 24h36M32 6L24 24l8 30 8-30zM22 54l10-30 10 30',
+  hammer:'M38 8l18 10-8 12L30 20zM34 24L14 52M10 48l8 8M44 12l-8 12',
+  octagon:'M22 8h20l14 14v20L42 56H22L8 42V22zM32 20l10 12-10 12-10-12zM32 8v12M56 32H42M32 56V44M8 32h14',
+  lantern:'M24 8h16M32 8v8M20 22h24l-4 28H24zM20 22c6-6 18-6 24 0M32 30c5 6 5 10 0 15-5-5-5-9 0-15ZM18 56h28',
+  sunrise:'M14 46a18 18 0 0 1 36 0M8 46h48M8 54h48M32 14V6M16 22l-6-6M48 22l6-6M24 34l8-8 8 8',
+  abyssShield:'M32 6l20 7v15c0 8-3 15-8 20l-6-8-6 10-5-8C17 37 12 29 12 28V13zM18 54l14-12 14 12',
+  futureScales:'M32 8v40M16 54h32M10 16h44M10 16l-6 18h12zM54 16l-6 18h12zM4 34c4 6 8 6 12 0M48 34c4 6 8 6 12 0M22 24l10-8 10 8',
+  compass:'M32 6l6 20 20 6-20 6-6 20-6-20-20-6 20-6zM32 22l4 10-4 10-4-10zM10 10l8 8M54 10l-8 8M54 54l-8-8M10 54l8-8',
+  arrow:'M10 54L46 18M30 12h22v22M18 46l-8 8M24 40l-10 2 2-10',
+  banner:'M16 58V8M16 10h34l-8 10 8 10H16M24 20l6-5 6 5-6 5z',
+  compass6:'M32 6v52M10 19l44 26M54 19L10 45M32 20l8 12-8 12-8-12z',
+  compass8:'M32 4v56M4 32h56M12 12l40 40M52 12L12 52M32 18l6 14-6 14-6-14zM18 32l14-6 14 6-14 6z',
+  sword:'M46 6l12 12-28 28-10-10zM20 36L8 48M12 40l12 12M8 56l8-8M38 14l8 8',
+  armoury:'M18 54V22l14-12 14 12v32M18 34h28M32 10v44M12 54h40M24 26l8 8 8-8',
+  shieldWall:'M10 16h14v30l-7 8-7-8zM25 12h14v34l-7 8-7-8zM40 16h14v30l-7 8-7-8zM17 28h.01M32 26h.01M47 28h.01',
+  watchtower:'M22 58l4-34h12l4 34M18 24h28M22 12h20v12H22zM32 12V6M27 36h10M25 48h14M14 58h36',
+  crossedSwords:'M14 8l28 34M50 8L22 42M42 42l10 10M22 42L12 52M36 14l8 8M28 14l-8 8M8 56l8-8M56 56l-8-8',
+  moon:'M44 8a24 24 0 1 0 12 38A27 27 0 0 1 44 8ZM48 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  moonPhases:'M14 18a10 12 0 1 0 4 20 13 13 0 0 1-4-20ZM32 12a16 20 0 1 0 0 40 16 20 0 1 0 0-40ZM50 18a10 12 0 1 1-4 20 13 13 0 0 0 4-20Z',
+  seasonWheel:'M32 8a24 24 0 1 0 0 48 24 24 0 1 0 0-48ZM32 8v48M8 32h48M15 15l34 34M49 15L15 49M32 24l6 8-6 8-6-8z',
+  book:'M32 16C25 10 16 8 8 10v38c8-2 17 0 24 6 7-6 16-8 24-6V10c-8-2-17 0-24 6ZM32 16v38M15 20c4-1 8 0 12 2M15 29c4-1 8 0 12 2M49 20c-4-1-8 0-12 2M49 29c-4-1-8 0-12 2',
+  phoenixRising:'M32 58c0-14-8-20-20-24 10-1 16-7 18-18 3 7 4 11 2 17 4-9 10-16 20-21-3 9-1 16 4 22-12 3-20 10-24 24ZM18 58h28M32 40l-5 10h10z',
+  key:'M22 22a12 12 0 1 0 0 24 12 12 0 1 0 0-24ZM31 31l23 23M46 46l8-8M52 52l6-6',
+  lock:'M18 28h28v28H18zM24 28V18a8 8 0 0 1 16 0v10M32 38v8M27 54h10',
+  mountainPath:'M6 54L26 18l10 16 8-10 14 30zM26 18l-4 10 8 2M18 54c8-8 4-12 10-18M42 54c-6-6-2-10-6-16',
+  mountainRidge:'M4 54l16-28 12 14 10-22 18 36zM42 18l-4 10 8 2M20 26l-3 8 7 1M8 54h48',
+  summit:'M6 56L32 8l26 48zM32 8l-7 14 7 4 7-4zM18 56c7-8 21-8 28 0M32 26v14l8 8',
+  northStar:'M32 4l5 23 23 5-23 5-5 23-5-23-23-5 23-5zM32 20l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM10 10l6 6M54 10l-6 6M54 54l-6-6M10 54l6-6',
+  constellationCrown:'M10 44L6 18l17 11L32 10l9 19 17-11-4 26zM10 54h44M18 34l14-10 14 10M32 24v18M18 34l14 8 14-8'
+};
+function achievementSymbolSvg(symbol,tier){
+  const path=ACHIEVEMENT_SYMBOLS[symbol]||ACHIEVEMENT_SYMBOLS.northStar;
+  return '<svg class="achievement-symbol tier-'+String(tier||'Bronze').toLowerCase()+'" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="achievement-halo" cx="32" cy="32" r="29"/><path d="'+path+'"/><circle class="achievement-star-dot" cx="10" cy="12" r="1.7"/><circle class="achievement-star-dot" cx="54" cy="14" r="1.3"/><circle class="achievement-star-dot" cx="52" cy="52" r="1.6"/><circle class="achievement-star-dot" cx="12" cy="50" r="1.2"/></svg>';
+}
+function presentModuleWords(moduleName){
+  return Object.values(state.present[moduleName].writing).reduce((sum,item)=>sum+words(item.story)+words(item.alternative)+words(item.guidelines),0);
+}
+function achievementMetrics(){
+  const stats=progressStats();
+  const past=pastProgress();
+  const critical=criticalExperiences();
+  const moduleMetrics={};
+  ['virtues','faults'].forEach(moduleName=>{
+    const module=state.present[moduleName];
+    const progress=presentModuleProgress(moduleName);
+    moduleMetrics[moduleName]={
+      domains:PRESENT_DOMAINS.filter(([domain])=>module.selected[domain].length>=2).length,
+      final:module.final.length,
+      order:module.order.length,
+      orderCoversFinal:module.final.length>0&&module.order.length===module.final.length&&module.final.every(id=>module.order.includes(id)),
+      anyStory:module.order.some(id=>words((module.writing[id]||{}).story)>=20),
+      writingDone:progress.writingDone,
+      writingTotal:progress.writingTotal,
+      words:presentModuleWords(moduleName)
+    };
+  });
+  const strategyByGoal=Array.from({length:8},(_,gi)=>strategize.filter(([key])=>words(state.answers['goal'+gi+'-'+key])>=20).length);
+  const sectionCount=key=>Array.from({length:8},(_,gi)=>words(state.answers['goal'+gi+'-'+key])>=20).filter(Boolean).length;
+  const entries=state.review.entries;
+  const baseline=state.achievements&&state.achievements.externalBaseline?state.achievements.externalBaseline:{backup:null,pin:false};
+  const lastBackup=lastBackupDate();
+  let pinOn=false;
+  try{ pinOn=typeof pinEnabled==='function'&&pinEnabled(); }catch(e){}
+  return {
+    stats,past,critical:critical.length,
+    origins:critical.filter(item=>words(item.experience.origins)>=10).length,
+    effects:critical.filter(item=>words(item.experience.effects)>=10).length,
+    virtues:moduleMetrics.virtues,faults:moduleMetrics.faults,
+    better:words(state.answers.better),
+    openingDone:stage1.filter(([id])=>words(state.answers[id])>=20).length,
+    ideal:words(state.answers.idealFuture),avoid:words(state.answers.futureToAvoid),
+    planTitle:state.planTitle.trim().length>0,planDescription:words(state.planDescription),
+    anyGoalStrategy:strategyByGoal.some(count=>count===5),
+    obstacles:sectionCount('obstacles'),monitoring:sectionCount('monitoring'),
+    qualifyingReviews:entries.filter(entry=>words(entry.wins)>=10&&words(entry.lessons)>=10&&words(entry.next)>=10).length,
+    reviews:entries.length,
+    lessonsWords:entries.reduce((sum,entry)=>sum+words(entry.lessons),0),
+    reviewAfterCompletion:!!state.review.completedAt&&entries.some(entry=>entry.date&&entry.date>state.review.completedAt.slice(0,10)),
+    backup:!!lastBackup&&(!baseline.backup||lastBackup.getTime()>Date.parse(baseline.backup)),
+    pin:pinOn&&!baseline.pin,
+    totalWords:stats.totalWords,destinyPct:stats.pct,completedAt:state.review.completedAt
+  };
+}
+const ACHIEVEMENTS=[
+  ['first-gate','Past','gate','The First Gate','You named where the story begins.','Bronze','past',m=>m.past.epochsDone>=1],
+  ['seven-epochs','Past','bridge','Seven Epochs','A whole life, divided and faced in order.','Silver','past',m=>m.past.epochsDone>=7],
+  ['first-witness','Past','candle','The First Witness','One significant experience, written plainly.','Bronze','past',m=>m.past.described>=1],
+  ['twenty-eight-stones','Past','cairn','Twenty-Eight Stones','Four experiences in every epoch. The map is filling.','Silver','past',m=>m.past.described>=28],
+  ['half-the-river','Past','river','Half the River','Impact named for half your described experiences.','Silver','past',m=>m.past.impacts>=14],
+  ['keeper-turning-points','Past','labyrinth','Keeper of Turning Points','Ten moments that bent the path, held in one view.','Silver','past',m=>m.critical>=10],
+  ['origins-traced','Past','roots','Origins Traced','Every turning point: how it came about.','Gold','past',m=>m.critical>=10&&m.origins>=10],
+  ['what-it-changed','Past','tree','What It Changed','Every turning point: what it made of you.','Gold','past',m=>m.critical>=10&&m.effects>=10],
+  ['chronicler','Past','scroll','The Chronicler','The past is written, ordered and integrated.','Gold','past',m=>m.past.epochsDone>=7&&m.past.described>=28&&m.past.impacts>=28&&m.past.analysis>=20],
+  ['strengths-surveyed','Present Virtues','scales','Strengths Surveyed','Virtues chosen across all five domains.','Bronze','present',m=>m.virtues.domains>=5],
+  ['sovereign-virtues','Present Virtues','crown','Sovereign Virtues','Your strengths, ranked and claimed.','Silver','present',m=>m.virtues.final>=6&&m.virtues.final<=9&&m.virtues.orderCoversFinal],
+  ['virtue-in-story','Present Virtues','quill','A Virtue in Story','A strength seen in a real moment, not a label.','Bronze','present',m=>m.virtues.anyStory],
+  ['virtues-lived','Present Virtues','laurel','Virtues Lived','Every ranked virtue: story, alternative, guideline.','Gold','present',m=>m.virtues.order>0&&m.virtues.writingDone>=m.virtues.writingTotal],
+  ['virtue-in-depth','Present Virtues','phoenix','Virtue in Depth','1,500 words on what is best in you.','Gold','present',m=>m.virtues.words>=1500],
+  ['shadow-surveyed','Present Faults','mirror','Shadow Surveyed','Faults chosen across all five domains.','Bronze','present',m=>m.faults.domains>=5],
+  ['facing-shadow','Present Faults','crackedMirror','Facing the Shadow','Faults named without flinching.','Silver','present',m=>m.faults.final>=6&&m.faults.final<=9&&m.faults.orderCoversFinal],
+  ['first-confession','Present Faults','keyhole','First Confession','One fault, told as a true story.','Bronze','present',m=>m.faults.anyStory],
+  ['guardrails-built','Present Faults','shield','Guardrails Built','Every ranked fault met with a guideline.','Gold','present',m=>m.faults.order>0&&m.faults.writingDone>=m.faults.writingTotal],
+  ['shadow-in-depth','Present Faults','obsidian','Shadow in Depth','1,500 words on what must be governed.','Gold','present',m=>m.faults.words>=1500],
+  ['one-thing-better','Future Stage 1','hammer','One Thing Better','The first honest aim, named.','Bronze','future',m=>m.better>=20],
+  ['eight-questions','Future Stage 1','octagon','Eight Questions','Habits, social life, family, career, qualities: examined.','Silver','future',m=>m.openingDone>=8],
+  ['lantern-bearer','Future Stage 1','lantern','The Lantern Bearer','An ideal future, clearly specified.','Silver','future',m=>m.ideal>=100],
+  ['vision-in-full','Future Stage 1','sunrise','Vision in Full','An ideal future written at study depth.','Gold','future',m=>m.ideal>=300],
+  ['guardian-abyss','Future Stage 1','abyssShield','Guardian at the Abyss','The future to avoid, named and refused.','Silver','future',m=>m.avoid>=100],
+  ['two-futures-held','Future Stage 1','futureScales','Two Futures Held','Heaven and hell, both in view. That is motivation.','Gold','future',m=>m.ideal>=100&&m.avoid>=100],
+  ['stage-one-complete','Future Stage 1','compass','Stage One Complete','The vision is whole. Sleep, then strategise.','Gold','future',m=>m.stats.stageDone>=10],
+  ['first-aim','Goals and Strategy','arrow','The First Aim','One goal, defined well enough to pursue.','Bronze','future',m=>m.stats.goalsDone>=1],
+  ['plan-named','Goals and Strategy','banner','The Plan Named','Your ideal future has a title and a shape.','Bronze','future',m=>m.planTitle&&m.planDescription>=20],
+  ['six-aims','Goals and Strategy','compass6','Six Aims','Enough goals to build a life around.','Silver','future',m=>m.stats.goalsDone>=6],
+  ['navigator','Goals and Strategy','compass8','The Navigator','Eight goals. One direction.','Silver','future',m=>m.stats.goalsDone>=8],
+  ['first-strategy','Goals and Strategy','sword','First Strategy','One goal armed on all five sides.','Silver','future',m=>m.anyGoalStrategy],
+  ['half-armoury','Goals and Strategy','armoury','Half the Armoury','Twenty strategy sections written.','Silver','future',m=>m.stats.strategyDone>=20],
+  ['obstacles-faced','Goals and Strategy','shieldWall','Obstacles Faced','Every goal: obstacles named, solutions written.','Gold','future',m=>m.obstacles>=8],
+  ['watchtower','Goals and Strategy','watchtower','The Watchtower','Every goal has evidence and a monitoring rhythm.','Gold','future',m=>m.monitoring>=8],
+  ['strategist','Goals and Strategy','crossedSwords','The Strategist','Every goal armed with a plan.','Gold','future',m=>m.stats.strategyDone>=40],
+  ['first-review','Living and Review','moon','First Review','The plan met reality once, honestly.','Bronze','living',m=>m.qualifyingReviews>=1],
+  ['keeper-of-weeks','Living and Review','moonPhases','Keeper of Weeks','Four reviews. The plan met reality, repeatedly.','Silver','living',m=>m.reviews>=4],
+  ['season-of-review','Living and Review','seasonWheel','A Season of Review','Twelve weeks of looking at your life straight.','Gold','living',m=>m.reviews>=12],
+  ['reality-taught','Living and Review','book','Reality Taught','500 words of lessons, earned the hard way.','Silver','living',m=>m.lessonsWords>=500],
+  ['living-it','Living and Review','phoenixRising','Living It','You reviewed after reaching the North Star. Completion became practice.','Gold','living',m=>m.reviewAfterCompletion],
+  ['keeper-vault','Depth, Security, Completion','key','Keeper of the Vault','Your writing, backed up and safe.','Bronze','vault',m=>m.backup],
+  ['locked-door','Depth, Security, Completion','lock','The Locked Door','A PIN guards the writing on this device.','Bronze','vault',m=>m.pin],
+  ['three-thousand-words','Depth, Security, Completion','mountainPath','Three Thousand Words','Depth is building across the suite.','Bronze','depth',m=>m.totalWords>=3000],
+  ['seventy-five-hundred','Depth, Security, Completion','mountainRidge','Seven Thousand Five Hundred','Halfway up the long ascent.','Silver','depth',m=>m.totalWords>=7500],
+  ['long-ascent','Depth, Security, Completion','summit','The Long Ascent','15,000 words of honest writing.','Mythic','mythic',m=>m.totalWords>=15000],
+  ['north-star','Depth, Security, Completion','northStar','North Star','Destiny reached. Now live it, and review weekly.','Mythic','mythic',m=>m.destinyPct>=100||!!m.completedAt],
+  ['magnum-opus','Depth, Security, Completion','constellationCrown','Magnum Opus','The whole suite, complete and deep. Past, present, future, lived.','Mythic','mythic',m=>m.destinyPct>=100&&m.totalWords>=15000]
+].map(([id,category,symbol,name,meaning,tier,sound,test])=>({id,category,symbol,name,meaning,tier,points:ACHIEVEMENT_TIER_POINTS[tier],sound,test}));
+let achievementCheckTimer=null,achievementChecking=false,suppressAchievementCheckUntil=0;
+let achievementBannerQueue=[],achievementBannerActive=false,achievementBannerTimer=null,achievementsReturnFocus=null;
+function scheduleAchievementCheck(delay){
+  if(achievementChecking) return;
+  if(Date.now()<suppressAchievementCheckUntil) return;
+  clearTimeout(achievementCheckTimer);
+  achievementCheckTimer=setTimeout(()=>checkAchievements(),delay||900);
+}
+function checkAchievements(options){
+  const silent=!!(options&&options.silent);
+  if(achievementChecking) return [];
+  achievementChecking=true;
+  try{
+    if(!state.achievements) state.achievements=blankAchievements();
+    const metrics=achievementMetrics();
+    const now=new Date().toISOString();
+    const newly=ACHIEVEMENTS.filter(item=>!state.achievements.earned[item.id]&&item.test(metrics));
+    newly.forEach(item=>{ state.achievements.earned[item.id]=now; });
+    const wasInitialized=state.achievements.initialized;
+    state.achievements.initialized=true;
+    if(newly.length||!wasInitialized) save();
+    if(newly.length&&!silent&&wasInitialized){
+      achievementBannerQueue.push(...newly);
+      showNextAchievementBanner();
+    }
+    return newly;
+  }catch(e){
+    return [];
+  }finally{
+    achievementChecking=false;
+  }
+}
+function resetAchievementsAfterReset(){
+  const last=lastBackupDate();
+  let pinOn=false;
+  try{ pinOn=typeof pinEnabled==='function'&&pinEnabled(); }catch(e){}
+  state.achievements={initialized:true,earned:{},externalBaseline:{backup:last?last.toISOString():null,pin:pinOn}};
+  achievementBannerQueue=[];
+  hideAchievementBanner();
+}
+function achievementOverlayOpen(){
+  return ['achievementsOverlay','searchOverlay','completionOverlay','pinLockOverlay','pinSettingsOverlay'].some(id=>{
+    const el=document.getElementById(id); return el&&!el.hidden;
+  })||document.hidden;
+}
+function hideAchievementBanner(){
+  const banner=document.getElementById('achievementBanner');
+  clearTimeout(achievementBannerTimer);
+  achievementBannerTimer=null;
+  achievementBannerActive=false;
+  if(banner){ banner.hidden=true; banner.innerHTML=''; }
+}
+function showNextAchievementBanner(){
+  const banner=document.getElementById('achievementBanner');
+  if(!banner||achievementBannerActive||!achievementBannerQueue.length) return;
+  if(achievementOverlayOpen()){
+    clearTimeout(achievementBannerTimer);
+    achievementBannerTimer=setTimeout(showNextAchievementBanner,1000);
+    return;
+  }
+  const item=achievementBannerQueue.shift();
+  const earned=state.achievements.earned[item.id];
+  const date=earned?new Date(earned).toLocaleDateString([], {day:'numeric',month:'long',year:'numeric'}):'today';
+  achievementBannerActive=true;
+  banner.innerHTML='<div class="achievement-banner-symbol">'+achievementSymbolSvg(item.symbol,item.tier)+'</div><div class="achievement-banner-body"><p class="video-eyebrow">Achievement unlocked · '+esc(item.tier)+'</p><strong>'+esc(item.name)+'</strong><span>'+esc(item.meaning)+'</span><small>Earned '+esc(date)+'</small></div><button id="achievementBannerClose" class="btn ghost" type="button" aria-label="Dismiss achievement banner">Close</button>';
+  banner.hidden=false;
+  decorateButtons(banner);
+  applyTooltips(banner);
+  const close=document.getElementById('achievementBannerClose');
+  if(close) close.onclick=()=>{ hideAchievementBanner(); showNextAchievementBanner(); };
+  playSound('achievement'+item.sound[0].toUpperCase()+item.sound.slice(1)+item.tier);
+  achievementBannerTimer=setTimeout(()=>{ hideAchievementBanner(); showNextAchievementBanner(); },7500);
+}
+function renderAchievements(){
+  const list=document.getElementById('achievementsList');
+  if(!list) return;
+  const earned=ACHIEVEMENTS.filter(item=>state.achievements&&state.achievements.earned[item.id])
+    .sort((a,b)=>String(state.achievements.earned[b.id]).localeCompare(String(state.achievements.earned[a.id])));
+  if(!earned.length){
+    list.innerHTML='<p class="empty">No achievements unlocked yet. Keep writing. The first constellation is earned by real work, not by opening the app.</p>';
+    return;
+  }
+  list.innerHTML=earned.map(item=>{
+    const date=new Date(state.achievements.earned[item.id]).toLocaleDateString([], {day:'numeric',month:'long',year:'numeric'});
+    return '<article class="achievement-card tier-'+item.tier.toLowerCase()+'"><div class="achievement-card-symbol">'+achievementSymbolSvg(item.symbol,item.tier)+'</div><div><p class="video-eyebrow">'+esc(item.category)+' · '+esc(item.tier)+'</p><h3>'+esc(item.name)+'</h3><p>'+esc(item.meaning)+'</p><small>Earned '+esc(date)+'</small></div></article>';
+  }).join('');
+}
+function openAchievements(){
+  achievementsReturnFocus=document.activeElement;
+  renderAchievements();
+  const overlay=document.getElementById('achievementsOverlay');
+  if(overlay){ overlay.hidden=false; const close=document.getElementById('achievementsClose'); if(close) close.focus(); }
+}
+function closeAchievements(){
+  const overlay=document.getElementById('achievementsOverlay');
+  if(overlay) overlay.hidden=true;
+  if(achievementsReturnFocus&&achievementsReturnFocus.focus) achievementsReturnFocus.focus();
+  achievementsReturnFocus=null;
+  showNextAchievementBanner();
+}
+function initAchievements(){
+  const btn=document.getElementById('achievementsBtn');
+  if(btn) btn.onclick=openAchievements;
+  const close=document.getElementById('achievementsClose');
+  if(close) close.onclick=closeAchievements;
+  const overlay=document.getElementById('achievementsOverlay');
+  if(overlay) overlay.addEventListener('pointerdown',event=>{ if(event.target===overlay) closeAchievements(); });
+  if(!state.achievements||!state.achievements.initialized) checkAchievements({silent:true});
+  else scheduleAchievementCheck(1200);
+}
+window.SelfAuthoringAchievements={definitions:ACHIEVEMENTS,metrics:achievementMetrics,check:checkAchievements,symbolSvg:achievementSymbolSvg};
+
 initMoreMenu();
 initSound();
 decorateButtons(document);
 render();
 decorateButtons(document);
 applyTooltips(document);
+initAchievements();
 initPinLock();
