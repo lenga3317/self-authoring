@@ -1,5 +1,5 @@
 'use strict';
-/* Self Authoring: local-only Past, Present and Future Authoring system.
+/* WriteRaft: local-only Past, Present and Future Authoring system.
    No network calls. Data lives in localStorage on this device. */
 const KEY = 'self-authoring-v1';
 const stage1 = [
@@ -584,7 +584,7 @@ function bindVideoCards(){
 
 function steps(){
   const list=[];
-  list.push({id:'welcome',stage:'Start',title:'Self Authoring',type:'intro'});
+  list.push({id:'welcome',stage:'Start',title:'WriteRaft',type:'intro'});
   list.push({id:'past-intro',stage:'Past Authoring',title:'Your Life Story',type:'pastIntro'});
   list.push({id:'past-epochs',stage:'Past Authoring',title:'Seven Epochs of Your Life',type:'pastEpochs'});
   state.past.epochs.forEach((epoch,epochIndex)=>{
@@ -926,7 +926,7 @@ function render(){
     document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
     document.getElementById('resetBtn').onclick=()=>{
       playSound('warning');
-      if(!confirm('Delete all saved Self Authoring writing on this device? Export a backup first if you want to keep it.')){ playSound('cancel'); return; }
+      if(!confirm('Delete all saved WriteRaft writing on this device? Export a backup first if you want to keep it.')){ playSound('cancel'); return; }
       if(stateWritingChars(state)>=200&&!confirm('This deletes your Past, Present and Future writing, goals and weekly reviews on this device. You can undo it during this session. Delete everything?')){ playSound('cancel'); return; }
       snapshotUndo('All saved writing was deleted.');
       state=blank(); resetAchievementsAfterReset(); stepIndex=0; previousDestinyPct=null; editingReviewIndex=null; save(); render();
@@ -1119,7 +1119,7 @@ function render(){
       deleteReviewEntry(index);
     });
   } else if(step.type==='report'){
-    card.innerHTML=h+'<p class="lead">Your complete Self Authoring report. Print it, save it as PDF, or export it as Markdown.</p>'+backupStatusHtml()+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="exportPdf()">Export PDF</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
+    card.innerHTML=h+'<p class="lead">Your complete WriteRaft report. Print it, save it as PDF, or export it as Markdown.</p>'+backupStatusHtml()+'<div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export Markdown</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button><button class="btn secondary" type="button" onclick="exportPdf()">Export PDF</button><button class="btn secondary" type="button" onclick="window.print()">Print</button></div>'+reportHtml(false);
   }
   bindVideoCards(); renderIndex(); save(); updateMeters(); renderBanners(); decorateButtons(document); enhanceAccessibility(card);
   if(step.id!==lastRenderedStepId){
@@ -1172,7 +1172,7 @@ function download(name,text,type){
   }
 }
 function markdown(){
-  let out='# '+(state.planTitle||'Self Authoring Report')+'\n\n'+(state.planDescription||'')+'\n';
+  let out='# '+(state.planTitle||'WriteRaft Report')+'\n\n'+(state.planDescription||'')+'\n';
   out+='\n## Past Authoring: Your Life Story\n';
   state.past.epochs.forEach((epoch,epochIndex)=>{
     out+='\n### Epoch '+(epochIndex+1)+': '+(epoch.title||'Untitled epoch')+'\n';
@@ -1237,7 +1237,7 @@ function exportPdf(){
   if(i<0) return;
   stepIndex=i; hideCompletionMoment(); render(); playSound('exportDone');
   const oldTitle=document.title;
-  document.title='Self Authoring Report '+new Date().toISOString().slice(0,10);
+  document.title='WriteRaft Report '+new Date().toISOString().slice(0,10);
   const restore=()=>{ document.title=oldTitle; };
   if(window.addEventListener) window.addEventListener('afterprint',restore,{once:true});
   setTimeout(()=>{ window.print(); setTimeout(restore,1000); },300);
@@ -1289,14 +1289,14 @@ document.getElementById('importFile').onchange=e=>{
   const file=e.target.files[0];
   e.target.value='';
   if(!file) return;
-  if(file.size>10*1024*1024){ playSound('error'); alert('That file is too large to be a Self Authoring backup. Import accepts the backup JSON file exported by this app.'); return; }
+  if(file.size>10*1024*1024){ playSound('error'); alert('That file is too large to be a WriteRaft backup. Import accepts the backup JSON file exported by this app.'); return; }
   file.text().then(text=>{
     let s;
     try{ s=JSON.parse(text); }
     catch(err){ playSound('error'); alert('That file is not valid JSON. Import accepts only the backup JSON file exported by this app, not the Markdown report.'); return; }
     if(s&&s.state&&typeof s.state==='object') s=s.state;
     if(!s||!s.answers||typeof s.answers!=='object'||Array.isArray(s.answers)||!Array.isArray(s.goals)){
-      playSound('error'); alert('That JSON file is not a Self Authoring backup. Nothing was changed.');
+      playSound('error'); alert('That JSON file is not a WriteRaft backup. Nothing was changed.');
       return;
     }
     if(stateWritingChars(state)>=200&&!confirm('Importing replaces all writing currently saved on this device. You can undo it during this session. Replace it with this backup?')){ playSound('cancel'); return; }
@@ -1404,7 +1404,7 @@ function renderBanners(force){
   if(!force&&signature===bannerSignature) return;
   bannerSignature=signature;
   let h='';
-  if(peers>0) h+='<div class="app-banner warning" role="alert"><strong>Self Authoring is open in another tab or window.</strong><span>Newest writing can be overwritten by the older one. Close one and write in a single place.</span></div>';
+  if(peers>0) h+='<div class="app-banner warning" role="alert"><strong>WriteRaft is open in another tab or window.</strong><span>Newest writing can be overwritten by the older one. Close one and write in a single place.</span></div>';
   if(due) h+='<div class="app-banner" role="status"><strong>Back up your writing.</strong><span>'+esc(lastBackupDate()?'Your last backup is over a week old.':'You have real writing saved and no backup yet on this device.')+' A backup JSON keeps it safe if this browser or laptop is lost.</span><button class="btn primary" type="button" id="bannerExportBackup">Export backup</button><button class="btn ghost" type="button" id="bannerDismissBackup">Remind me tomorrow</button></div>';
   box.innerHTML=h;
   const exportBtn=document.getElementById('bannerExportBackup');
@@ -1801,12 +1801,12 @@ const BUTTON_TIPS={
   bannerDismissBackup:'Hide this backup reminder for today.',
   soundBtn:'Turn soft button and navigation sounds on or off. Saved on this device.',
   pinSettingsBtn:'Set, change or remove the optional PIN screen lock. Off until you set a PIN.',
-  lockBtn:'Lock Self Authoring now, or set a PIN if lock is off.',
+  lockBtn:'Lock WriteRaft now, or set a PIN if lock is off.',
   moreBtn:'Import, export, print, appearance, sound and PIN settings.',
-  pinUnlockBtn:'Unlock Self Authoring with your PIN.',
+  pinUnlockBtn:'Unlock WriteRaft with your PIN.',
   pinSaveBtn:'Save this PIN. The app will lock on reopen and after 5 minutes idle.',
   pinRemoveBtn:'Remove the PIN lock. Your current PIN is required.',
-  pinLockNowBtn:'Lock Self Authoring now. Your writing stays saved.',
+  pinLockNowBtn:'Lock WriteRaft now. Your writing stays saved.',
   pinSettingsClose:'Close PIN lock settings.',
   achievementsBtn:'View unlocked achievements. Locked achievements stay hidden until earned.',
   achievementsClose:'Close achievements and return to your writing.',
@@ -1890,7 +1890,7 @@ function updatePinUi(){
   const btn=document.getElementById('pinSettingsBtn');
   if(btn){ btn.setAttribute('aria-label',enabled?'PIN lock on. Open PIN settings':'PIN lock off. Open PIN settings to set a PIN'); btn.title=enabled?'PIN lock is on. Change or remove it, or lock now.':'Optional PIN screen lock, off until you set a PIN.'; }
   const lockBtn=document.getElementById('lockBtn');
-  if(lockBtn){ setButtonLabel(lockBtn,enabled?'Lock':'Set PIN','lock'); lockBtn.setAttribute('aria-label',enabled?'Lock Self Authoring now':'Set a PIN lock'); lockBtn.title=enabled?'Lock Self Authoring now. Your writing stays saved.':'Set an optional PIN screen lock. Off until you set a PIN.'; }
+  if(lockBtn){ setButtonLabel(lockBtn,enabled?'Lock':'Set PIN','lock'); lockBtn.setAttribute('aria-label',enabled?'Lock WriteRaft now':'Set a PIN lock'); lockBtn.title=enabled?'Lock WriteRaft now. Your writing stays saved.':'Set an optional PIN screen lock. Off until you set a PIN.'; }
   const status=document.getElementById('pinStatus');
   if(status) status.textContent=enabled?'PIN lock is on. Auto-lock after 5 minutes idle.':'PIN lock is off.';
   const current=document.getElementById('pinCurrentWrap'); if(current) current.hidden=!enabled;

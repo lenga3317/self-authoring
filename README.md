@@ -1,4 +1,6 @@
-# Self Authoring
+# WriteRaft
+
+WriteRaft is an independent, original-branding implementation inspired by self-authoring exercises. It is not affiliated with or endorsed by the creators of the Self Authoring Suite, and it is not monetised.
 
 **Private, local-first reflective writing for Past, Present and Future Authoring, goal setting, North Star progress and weekly review. No account. No upload. Your writing stays in your browser.**
 
@@ -6,7 +8,7 @@
 [![Download v1.1.11](https://img.shields.io/badge/Download_v1.1.11-0b1e4b?style=for-the-badge)](https://github.com/lenga3317/self-authoring/releases/tag/v1.1.11)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a441?style=for-the-badge)](LICENSE)
 
-![Self Authoring app preview](assets/screenshot.png)
+![WriteRaft app preview](assets/screenshot.png)
 
 Built by Gome Samson Lenga. Write your past, face your present, specify your future, then review weekly and live it.
 
@@ -19,7 +21,7 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 
 ## What I did, and why
 
-I wanted to do the Self Authoring exercise properly: first write my life story through the epochs and experiences that shaped me, then examine my virtues and faults in the present, then write about my ideal future, a future to avoid, and break that future into specific goals and strategies.
+I wanted to do the self-authoring exercise properly: first write my life story through the epochs and experiences that shaped me, then examine my virtues and faults in the present, then write about my ideal future, a future to avoid, and break that future into specific goals and strategies.
 
 The official program is a paid product. I had the exercise instructions in a Word document, but reading a document and typing answers in separate places was messy, easy to lose, and hard to resume. I also did not want my private writing sitting on someone else's server.
 
@@ -35,7 +37,7 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 - Goal prioritising, then motives, impact, strategies, obstacles and monitoring for each goal, in priority order
 - A final report I can print or export as Markdown, plus a JSON backup I can import later
 - A desktop shortcut on Windows, so I double-click and write, no terminal needed
-- Context videos where they help: an introductory video and significance section on the welcome page, then selected Self Authoring playlist clips before Past, Present, Virtues, Faults, Ideal Future, Future to Avoid, goal planning, prioritising and implementation, each with a short attributed quote. Videos load from YouTube only when you press play, so writing stays private and data is not spent on pages you skip
+- Context videos where they help: an introductory video and significance section on the welcome page, then selected self-authoring playlist clips before Past, Present, Virtues, Faults, Ideal Future, Future to Avoid, goal planning, prioritising and implementation, each with a short attributed quote. Videos load from YouTube only when you press play, so writing stays private and data is not spent on pages you skip
 - Completion moment at Destiny 100%: the North Star gains rotating rays, a starburst summary shows words, Past, Present, goals and strategy, with export and weekly review actions. The completion date is saved with your writing
 - Achievements: 47 meaningful milestones weighted across Past, Present, Future, goals, strategy, weekly living, depth and completion. Each has a unique archetypal constellation symbol. The Achievements button shows unlocked achievements only; locked ones stay hidden until earned. New unlocks show a banner and sound, already-earned achievements are awarded silently on update, and earned dates persist with your save
 - Weekly Review page: date, what moved, what reality taught you, and next week actions. Reviews are saved locally and included in report and Markdown export
@@ -66,7 +68,7 @@ You need Node.js, or just a browser.
 
 ### Easiest, Windows
 
-Double-click the **Self Authoring** desktop shortcut if you have set one up, or double-click:
+Double-click the **Self Authoring** desktop shortcut (from the current release; the app is now called WriteRaft) if you have set one up, or double-click:
 
 ```
 Start Self Authoring.bat
@@ -166,7 +168,7 @@ Plain HTML, CSS and JavaScript. Tiny Node server. No React, no Tailwind, no Boot
 ## Antigravity prompt for future edits
 
 ```
-Work on this Self Authoring project only.
+Work on this WriteRaft project only.
 Stack: plain HTML, CSS and JavaScript, tiny Node server in server.js.
 No React, no Tailwind, no Bootstrap, no new npm packages without asking me first.
 Keep it private and local: no network calls, no analytics, no account, data only in localStorage.
