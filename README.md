@@ -21,7 +21,7 @@ Built by Gome Samson Lenga. Write your past, face your present, specify your fut
 
 ## What I did, and why
 
-I wanted to do the self-authoring exercise properly: first write my life story through the epochs and experiences that shaped me, then examine my virtues and faults in the present, then write about my ideal future, a future to avoid, and break that future into specific goals and strategies.
+I wanted to do the self-authoring exercise properly: first write my life story through the stages and experiences that shaped me, then examine my virtues and faults in the present, then write about my ideal future, a future to avoid, and break that future into specific goals and strategies.
 
 The official program is a paid product. I had the exercise instructions in a Word document, but reading a document and typing answers in separate places was messy, easy to lose, and hard to resume. I also did not want my private writing sitting on someone else's server.
 
@@ -29,7 +29,7 @@ So I built this instead, as a new project in Google Antigravity on my laptop:
 
 - A guided, step-by-step system for Past Authoring, Present Authoring, then Future Authoring Stage 1 and Stage 2
 - Present Authoring: Virtues and Faults across five personality domains, select 2 to 10 traits per domain, narrow to a final 6 to 9, rank them, then write a story, alternative outcome and guidelines for each
-- Past Authoring: seven epochs, up to six significant experiences per epoch, impact writing, ten turning points, and deeper analysis of each turning point
+- Past Authoring: seven stages, up to six significant experiences per stage, impact writing, ten turning points, and deeper analysis of each turning point
 - Existing saved writing is preserved when Past and Present Authoring are added: same local storage key, same answers and goals, with Past Authoring stored alongside them
 - Writing timers, 2 minutes for the opening questions, 15 minutes for the Ideal Future and Future to Avoid
 - Autosave on my own device only, no account, no upload, no tracking
@@ -100,8 +100,8 @@ You can also open `index.html` directly in your browser, but stick to one method
 
 **Past Authoring, over several days**
 
-1. Divide your life into seven epochs
-2. In each epoch, describe at least four significant experiences, up to six, positive and negative
+1. Divide your life into seven stages
+2. In each stage, describe at least four significant experiences, up to six, positive and negative
 3. Write how each experience shaped who you are today
 4. Choose ten turning points
 5. For each turning point, write how it came about and what it changed in your trust, hope, self-value and way of meeting the world
@@ -138,7 +138,7 @@ Past Authoring can take up to four hours. Present Authoring takes about two to t
 ## Destiny and the North Star
 
 - **Destiny**, overall progress across Past, Present and Future Authoring, animated as a traveller moving along a winding path from an open book toward a golden North Star, with five clean meter cards for words written, goals defined, goal strategy, Past Authoring and Present Authoring that is already bright at low progress and grows larger and more radiant to 100%, with a gentle pulse at 25%, 50% and 75%
-- **Achievements** mark real work, not streaks or padding: first epoch, ten turning points, virtues and faults faced, ideal future specified, eight goals, full strategy, weekly reviews, backup, PIN lock, 15,000 words, North Star and Magnum Opus. Bronze, Silver, Gold and Mythic tiers are weighted across the whole exercise
+- **Achievements** mark real work, not streaks or padding: first stage, ten turning points, virtues and faults faced, ideal future specified, eight goals, full strategy, weekly reviews, backup, PIN lock, 15,000 words, North Star and Magnum Opus. Bronze, Silver, Gold and Mythic tiers are weighted across the whole exercise
 - **Words written target: 15,000 words** across Past, Present and Future Authoring. It is a depth milestone for the full suite, not the Destiny completion rule. Destiny still completes from the exercise sections, goals and strategy.
 
 ## Privacy

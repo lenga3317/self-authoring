@@ -586,12 +586,12 @@ function steps(){
   const list=[];
   list.push({id:'welcome',stage:'Start',title:'WriteRaft',type:'intro'});
   list.push({id:'past-intro',stage:'Past Authoring',title:'Your Life Story',type:'pastIntro'});
-  list.push({id:'past-epochs',stage:'Past Authoring',title:'Seven Epochs of Your Life',type:'pastEpochs'});
+  list.push({id:'past-epochs',stage:'Past Authoring',title:'The Seven Stages of Your Life',type:'pastEpochs'});
   state.past.epochs.forEach((epoch,epochIndex)=>{
-    list.push({id:'past-experiences-'+epochIndex,stage:'Past Authoring',title:'Epoch '+(epochIndex+1)+': Significant Experiences',type:'pastExperiences',epoch:epochIndex});
+    list.push({id:'past-experiences-'+epochIndex,stage:'Past Authoring',title:'Stage '+(epochIndex+1)+': Significant Experiences',type:'pastExperiences',epoch:epochIndex});
   });
   state.past.epochs.forEach((epoch,epochIndex)=>{
-    list.push({id:'past-impact-'+epochIndex,stage:'Past Authoring',title:'Epoch '+(epochIndex+1)+': How It Shaped You',type:'pastImpact',epoch:epochIndex});
+    list.push({id:'past-impact-'+epochIndex,stage:'Past Authoring',title:'Stage '+(epochIndex+1)+': How It Shaped You',type:'pastImpact',epoch:epochIndex});
   });
   list.push({id:'past-critical',stage:'Past Authoring',title:'Choose Ten Turning Points',type:'pastCritical'});
   criticalExperiences().forEach(item=>{
@@ -697,7 +697,7 @@ function bindWrite(step){
 function pastReportHtml(){
   let h='<h2>Past Authoring: Your Life Story</h2>';
   state.past.epochs.forEach((epoch,epochIndex)=>{
-    h+='<h3>Epoch '+(epochIndex+1)+': '+esc(epoch.title||'Untitled epoch')+'</h3>';
+    h+='<h3>Stage '+(epochIndex+1)+': '+esc(epoch.title||'Untitled stage')+'</h3>';
     epoch.experiences.forEach(experience=>{
       if(!experience.title.trim()&&!experience.description.trim()&&!experience.impact.trim()) return;
       h+='<h4>'+esc(experience.title||'Untitled experience')+(experience.critical?' · Turning point':'')+'</h4>';
@@ -933,18 +933,18 @@ function render(){
     };
   } else if(step.type==='pastIntro'){
     card.innerHTML=h+'<p class="lead">Understand where you have been, so the future you choose is built on the truth of your life.</p>'+
-    '<p>Divide your life into seven epochs. In each one, describe the experiences that mattered, good and bad. Then look at how they shaped you, choose ten turning points, and examine those more deeply.</p>'+
+    '<p>Divide your life into seven stages. In each one, describe the experiences that mattered, good and bad. Then look at how they shaped you, choose ten turning points, and examine those more deeply.</p>'+
     '<div class="prompt">Write as if remembering, not performing. Let scenes and images come. Be honest, take your time, and stop for the day if it becomes overwhelming. This is reflection, not therapy. If writing leaves you in serious distress, pause and speak to someone you trust or a qualified professional.</div>'+
     '<p class="muted">Acknowledgement: this independent system was inspired by the Self Authoring Suite created by Jordan B. Peterson, Daniel M. Higgins and Robert O. Pihl. It is not affiliated with or endorsed by them.</p>'+videoCardHtml('past');
   } else if(step.type==='pastEpochs'){
-    let rows=state.past.epochs.map((epoch,i)=>'<div class="past-row"><label for="epoch-'+i+'">Epoch '+(i+1)+'</label><input id="epoch-'+i+'" type="text" data-epoch-title="'+i+'" placeholder="A name for this period of your life" value="'+esc(epoch.title)+'"></div>').join('');
-    card.innerHTML=h+'<div class="prompt">Name seven periods that represent your life so far. They can be short or long. Give a crowded period its own epoch rather than forcing unlike years together.</div>'+rows;
+    let rows=state.past.epochs.map((epoch,i)=>'<div class="past-row"><label for="epoch-'+i+'">Stage '+(i+1)+'</label><input id="epoch-'+i+'" type="text" data-epoch-title="'+i+'" placeholder="A name for this period of your life" value="'+esc(epoch.title)+'"></div>').join('');
+    card.innerHTML=h+'<div class="prompt">Name seven periods that represent your life so far. They can be short or long. Give a crowded period its own stage rather than forcing unlike years together.</div>'+rows;
     card.querySelectorAll('[data-epoch-title]').forEach(input=>input.oninput=()=>{ state.past.epochs[+input.dataset.epochTitle].title=input.value; save(); updateIndexProgress(); updateMeters(); });
     const first=card.querySelector('input'); if(first) first.focus();
   } else if(step.type==='pastExperiences'){
     const epoch=state.past.epochs[step.epoch];
     let rows=epoch.experiences.map((experience,i)=>'<section class="past-card"><h2>Experience '+(i+1)+(i>=4?' <small class="muted">optional</small>':'')+'</h2><label for="past-title-'+i+'">Title</label><input id="past-title-'+i+'" type="text" data-past-title="'+i+'" placeholder="A short name you will recognise later" value="'+esc(experience.title)+'"><label for="past-description-'+i+'">What happened</label><textarea id="past-description-'+i+'" class="past-text" data-past-description="'+i+'" placeholder="Describe the event itself. Aim for about 1,000 characters, but do not stall over length.">'+esc(experience.description)+'</textarea><div class="meta"><span data-past-count="'+i+'"></span><span>Autosaves as you type.</span></div></section>').join('');
-    card.innerHTML=h+'<p class="lead">'+esc(epoch.title||('Epoch '+(step.epoch+1)))+'</p><div class="prompt">Describe at least four significant experiences from this epoch, up to six. Include positive and negative experiences. For now, stay with what happened. You will examine the impact next.</div>'+rows;
+    card.innerHTML=h+'<p class="lead">'+esc(epoch.title||('Stage '+(step.epoch+1)))+'</p><div class="prompt">Describe at least four significant experiences from this stage, up to six. Include positive and negative experiences. For now, stay with what happened. You will examine the impact next.</div>'+rows;
     const drawCounts=()=>card.querySelectorAll('[data-past-count]').forEach(el=>{ const item=epoch.experiences[+el.dataset.pastCount]; el.textContent=item.description.length+' characters · '+words(item.description)+' words'; });
     drawCounts();
     card.querySelectorAll('[data-past-title]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastTitle].title=input.value; save(); updateIndexProgress(); updateMeters(); });
@@ -952,26 +952,26 @@ function render(){
   } else if(step.type==='pastImpact'){
     const epoch=state.past.epochs[step.epoch];
     const items=epoch.experiences.map((experience,i)=>({experience,i})).filter(item=>item.experience.title.trim()||item.experience.description.trim());
-    let rows=items.length?items.map(({experience,i})=>'<section class="past-card"><h2>'+esc(experience.title||('Experience '+(i+1)))+'</h2><p class="muted">'+esc(experience.description)+'</p><label for="past-impact-'+i+'">How this shaped you</label><textarea id="past-impact-'+i+'" class="past-text" data-past-impact="'+i+'" placeholder="How did it change your view of yourself, other people, or the world? Aim for about 1,000 characters.">'+esc(experience.impact)+'</textarea><div class="meta"><span>'+experience.impact.length+' characters</span><span>Autosaves as you type.</span></div></section>').join(''):'<p class="empty">No experiences written for this epoch yet. Go back one step and add at least one.</p>';
-    card.innerHTML=h+'<p class="lead">'+esc(epoch.title||('Epoch '+(step.epoch+1)))+'</p><div class="prompt">For each experience, write how it contributed to making you who you are today.</div>'+rows;
+    let rows=items.length?items.map(({experience,i})=>'<section class="past-card"><h2>'+esc(experience.title||('Experience '+(i+1)))+'</h2><p class="muted">'+esc(experience.description)+'</p><label for="past-impact-'+i+'">How this shaped you</label><textarea id="past-impact-'+i+'" class="past-text" data-past-impact="'+i+'" placeholder="How did it change your view of yourself, other people, or the world? Aim for about 1,000 characters.">'+esc(experience.impact)+'</textarea><div class="meta"><span>'+experience.impact.length+' characters</span><span>Autosaves as you type.</span></div></section>').join(''):'<p class="empty">No experiences written for this stage yet. Go back one step and add at least one.</p>';
+    card.innerHTML=h+'<p class="lead">'+esc(epoch.title||('Stage '+(step.epoch+1)))+'</p><div class="prompt">For each experience, write how it contributed to making you who you are today.</div>'+rows;
     card.querySelectorAll('[data-past-impact]').forEach(input=>input.oninput=()=>{ epoch.experiences[+input.dataset.pastImpact].impact=input.value; save(); updateIndexProgress(); updateMeters(); });
   } else if(step.type==='pastCritical'){
     const items=pastExperiences();
     const selected=criticalExperiences().length;
-    let rows=items.length?items.map(item=>'<label class="critical-row"><input type="checkbox" data-critical-epoch="'+item.epochIndex+'" data-critical-experience="'+item.experienceIndex+'" '+(item.experience.critical?'checked':'')+'><span><strong>'+esc(item.experience.title||'Untitled experience')+'</strong><small>'+esc(item.epoch.title||('Epoch '+(item.epochIndex+1)))+'</small></span></label>').join(''):'<p class="empty">No experiences written yet. Complete the epoch pages first.</p>';
+    let rows=items.length?items.map(item=>'<label class="critical-row"><input type="checkbox" data-critical-epoch="'+item.epochIndex+'" data-critical-experience="'+item.experienceIndex+'" '+(item.experience.critical?'checked':'')+'><span><strong>'+esc(item.experience.title||'Untitled experience')+'</strong><small>'+esc(item.epoch.title||('Stage '+(item.epochIndex+1)))+'</small></span></label>').join(''):'<p class="empty">No experiences written yet. Complete the stage pages first.</p>';
     card.innerHTML=h+'<div class="prompt">Choose the ten experiences that most shaped your life. If you wrote fewer than ten, choose the ones that matter most. Selected: <strong id="criticalCount">'+selected+' / 10</strong></div>'+rows;
     const refresh=()=>{ const count=criticalExperiences().length; const el=document.getElementById('criticalCount'); if(el) el.textContent=count+' / 10'; card.querySelectorAll('[data-critical-epoch]').forEach(box=>{ box.disabled=!box.checked&&count>=10; }); };
     card.querySelectorAll('[data-critical-epoch]').forEach(box=>box.onchange=()=>{ state.past.epochs[+box.dataset.criticalEpoch].experiences[+box.dataset.criticalExperience].critical=box.checked; save(); refresh(); renderIndex(); updateMeters(); });
     refresh();
   } else if(step.type==='pastAnalysis'){
     const epoch=state.past.epochs[step.epoch], experience=epoch.experiences[step.experience];
-    card.innerHTML=h+'<p class="lead">'+esc(experience.title||'Untitled experience')+'</p><p class="muted">'+esc(epoch.title||('Epoch '+(step.epoch+1)))+'</p><div class="prompt">'+esc(step.prompt)+'</div><label for="pastAnalysis">Your writing</label><textarea id="pastAnalysis" class="tall" placeholder="Aim for about 1,000 characters. Write honestly and in detail.">'+esc(experience[step.field])+'</textarea><div class="meta"><span id="pastAnalysisCount"></span><span>Autosaves as you type.</span></div>';
+    card.innerHTML=h+'<p class="lead">'+esc(experience.title||'Untitled experience')+'</p><p class="muted">'+esc(epoch.title||('Stage '+(step.epoch+1)))+'</p><div class="prompt">'+esc(step.prompt)+'</div><label for="pastAnalysis">Your writing</label><textarea id="pastAnalysis" class="tall" placeholder="Aim for about 1,000 characters. Write honestly and in detail.">'+esc(experience[step.field])+'</textarea><div class="meta"><span id="pastAnalysisCount"></span><span>Autosaves as you type.</span></div>';
     const ta=document.getElementById('pastAnalysis'), count=document.getElementById('pastAnalysisCount');
     const draw=()=>{ count.textContent=ta.value.length+' characters · '+words(ta.value)+' words'; };
     draw(); ta.oninput=()=>{ experience[step.field]=ta.value; save(); draw(); updateIndexProgress(); updateMeters(); }; ta.focus();
   } else if(step.type==='pastSummary'){
     const past=pastProgress();
-    card.innerHTML=h+'<p class="lead">Your past, written as a story you can understand and tell.</p><p>'+past.described+' experiences described across '+past.epochsDone+' named epochs. '+past.critical+' turning points selected, '+past.analysis+' of 20 deeper analysis sections written.</p><p>Sleep on it before Present Authoring if you can. Notice which memories still carry resentment, shame or fear, and which ones now carry instruction instead.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export full report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button></div><div class="report">'+pastReportHtml()+'</div>';
+    card.innerHTML=h+'<p class="lead">Your past, written as a story you can understand and tell.</p><p>'+past.described+' experiences described across '+past.epochsDone+' named stages. '+past.critical+' turning points selected, '+past.analysis+' of 20 deeper analysis sections written.</p><p>Sleep on it before Present Authoring if you can. Notice which memories still carry resentment, shame or fear, and which ones now carry instruction instead.</p><div class="actions"><button class="btn primary" type="button" onclick="exportMarkdown()">Export full report</button><button class="btn secondary" type="button" onclick="exportJson()">Export backup JSON</button></div><div class="report">'+pastReportHtml()+'</div>';
   } else if(step.type==='presentIntro'){
     card.innerHTML=h+'<p class="lead">Past tells you how you got here. Present tells you what you are working with now.</p>'+
     '<p>You will examine five sides of personality: extraversion, openness, conscientiousness, emotional stability and agreeableness. First the virtues, then the faults. Every trait has a useful side and a dangerous extreme. The aim is not to label yourself. The aim is to see yourself clearly enough to act better.</p>'+
@@ -1175,7 +1175,7 @@ function markdown(){
   let out='# '+(state.planTitle||'WriteRaft Report')+'\n\n'+(state.planDescription||'')+'\n';
   out+='\n## Past Authoring: Your Life Story\n';
   state.past.epochs.forEach((epoch,epochIndex)=>{
-    out+='\n### Epoch '+(epochIndex+1)+': '+(epoch.title||'Untitled epoch')+'\n';
+    out+='\n### Stage '+(epochIndex+1)+': '+(epoch.title||'Untitled stage')+'\n';
     epoch.experiences.forEach(experience=>{
       if(!experience.title.trim()&&!experience.description.trim()&&!experience.impact.trim()) return;
       out+='\n#### '+(experience.title||'Untitled experience')+(experience.critical?' (turning point)':'')+'\n';
@@ -1247,7 +1247,7 @@ document.getElementById('nextBtn').onclick=()=>{
   const list=steps(), step=list[stepIndex];
   if(step.type==='pastExperiences'){
     const done=state.past.epochs[step.epoch].experiences.filter(item=>item.title.trim()&&words(item.description)>=10).length;
-    if(done<4 && !confirm('Only '+done+' of the recommended four experiences are written for this epoch. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
+    if(done<4 && !confirm('Only '+done+' of the recommended four experiences are written for this stage. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
   }
   if(step.type==='pastCritical' && criticalExperiences().length<Math.min(10,pastExperiences().length)){
     if(!confirm('You have selected '+criticalExperiences().length+' turning points. Move on anyway?')){ playSound('cancel'); suppressDelegatedSoundUntil=Date.now()+300; return; }
@@ -1510,9 +1510,9 @@ function searchEntries(){
   for(let gi=0;gi<8;gi++) strategize.forEach(([key])=>knownAnswers.add('goal'+gi+'-'+key));
   Object.entries(state.answers).forEach(([key,value])=>{ if(!knownAnswers.has(key)) add('report','Your Report',value); });
   state.past.epochs.forEach((epoch,epochIndex)=>{
-    add('past-epochs','Seven Epochs of Your Life',epoch.title);
+    add('past-epochs','The Seven Stages of Your Life',epoch.title);
     epoch.experiences.forEach((experience,experienceIndex)=>{
-      const label=experience.title||('Epoch '+(epochIndex+1)+' experience '+(experienceIndex+1));
+      const label=experience.title||('Stage '+(epochIndex+1)+' experience '+(experienceIndex+1));
       add('past-experiences-'+epochIndex,label,experience.title);
       add('past-experiences-'+epochIndex,label,experience.description);
       add('past-impact-'+epochIndex,label+': How It Shaped You',experience.impact);
@@ -2135,9 +2135,9 @@ function achievementMetrics(){
 }
 const ACHIEVEMENTS=[
   ['first-gate','Past','gate','The First Gate','You named where the story begins.','Bronze','past',m=>m.past.epochsDone>=1],
-  ['seven-epochs','Past','bridge','Seven Epochs','A whole life, divided and faced in order.','Silver','past',m=>m.past.epochsDone>=7],
+  ['seven-epochs','Past','bridge','Seven Stages','A whole life, divided and faced in order.','Silver','past',m=>m.past.epochsDone>=7],
   ['first-witness','Past','candle','The First Witness','One significant experience, written plainly.','Bronze','past',m=>m.past.described>=1],
-  ['twenty-eight-stones','Past','cairn','Twenty-Eight Stones','Four experiences in every epoch. The map is filling.','Silver','past',m=>m.past.described>=28],
+  ['twenty-eight-stones','Past','cairn','Twenty-Eight Stones','Four experiences in every stage. The map is filling.','Silver','past',m=>m.past.described>=28],
   ['half-the-river','Past','river','Half the River','Impact named for half your described experiences.','Silver','past',m=>m.past.impacts>=14],
   ['keeper-turning-points','Past','labyrinth','Keeper of Turning Points','Ten moments that bent the path, held in one view.','Silver','past',m=>m.critical>=10],
   ['origins-traced','Past','roots','Origins Traced','Every turning point: how it came about.','Gold','past',m=>m.critical>=10&&m.origins>=10],
