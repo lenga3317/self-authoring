@@ -555,6 +555,95 @@ const CONTEXT_VIDEOS={
   prioritise:{id:'8xafN24159A',title:'Starting a Relationship With Your Future Self',channel:'Bite-sized Philosophy',duration:'6:59',why:'Use this while prioritising. Rank goals as if your future self is a real person depending on the choices you make now.',quote:'If you can think and speak and write, you are absolutely deadly.',quoteSource:'Jordan B. Peterson'},
   finish:{id:'QctT0Oc_uQQ',title:'Growing Up and Being Useful is The New Counterculture',channel:'Bite-sized Philosophy',duration:'12:22',why:'Watch at the end, before implementation. A viable future makes responsibility meaningful instead of merely heavy.',quote:'Meaning is proportionate to the adoption of responsibility.',quoteSource:'Jordan B. Peterson'}
 };
+/* Watching a context video is activity. Clicks inside the YouTube
+   iframe never reach this page, so playback state is tracked here:
+   the iframe API reports playing, paused and ended, and the PIN
+   auto-lock defers while a video is playing. If the API never
+   reports back, the deferral is bounded by the known duration. */
+const activeVideoFrames=new Map();
+let videoMessageListenerInstalled=false;
+function videoDurationMs(text){
+  const parts=String(text||'').split(':').map(Number);
+  if(!parts.length||parts.some(n=>!Number.isFinite(n)||n<0)) return 0;
+  return parts.reduce((total,n)=>total*60+n,0)*1000;
+}
+function markPinActivity(){
+  try{ pinLastActivity=Date.now(); }catch(e){}
+}
+function setVideoPlaying(iframe,playing,apiConfirmed){
+  const entry=activeVideoFrames.get(iframe);
+  if(!entry) return;
+  entry.playing=!!playing;
+  if(apiConfirmed) entry.apiConfirmed=true;
+  if(entry.playing){
+    entry.assumedUntil=Date.now()+entry.durationMs+60000;
+    markPinActivity();
+  }else{
+    /* Paused or ended: the normal 5 minute idle timer resumes
+       from now, not from when the video started. */
+    markPinActivity();
+  }
+}
+function pruneVideoFrames(){
+  const now=Date.now();
+  activeVideoFrames.forEach((entry,iframe)=>{
+    if(!iframe.isConnected){ activeVideoFrames.delete(iframe); return; }
+    if(entry.playing&&now>entry.assumedUntil){
+      /* No playing report within the known duration plus grace:
+         treat the video as finished so the lock is never deferred
+         indefinitely. Idle time runs from the assumed end. */
+      entry.playing=false;
+      try{ pinLastActivity=entry.assumedUntil; }catch(e){}
+    }
+  });
+}
+function videoOverlayOpen(){
+  return ['achievementsOverlay','searchOverlay','completionOverlay','pinLockOverlay','pinSettingsOverlay'].some(id=>{
+    const el=document.getElementById(id); return el&&!el.hidden;
+  });
+}
+function videoPlaybackSuspendsPinLock(){
+  pruneVideoFrames();
+  if(document.hidden||videoOverlayOpen()) return false;
+  for(const entry of activeVideoFrames.values()) if(entry.playing) return true;
+  return false;
+}
+function pauseAllVideos(){
+  activeVideoFrames.forEach((entry,iframe)=>{
+    entry.playing=false;
+    try{
+      if(iframe.contentWindow) iframe.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}),'https://www.youtube-nocookie.com');
+    }catch(e){}
+  });
+}
+function handleVideoMessage(event){
+  if(event.origin!=='https://www.youtube-nocookie.com'&&event.origin!=='https://www.youtube.com') return;
+  let iframe=null;
+  activeVideoFrames.forEach((entry,candidate)=>{
+    if(candidate.contentWindow&&candidate.contentWindow===event.source) iframe=candidate;
+  });
+  if(!iframe) return;
+  let data=event.data;
+  if(typeof data==='string'){ try{ data=JSON.parse(data); }catch(e){ return; } }
+  if(!data||typeof data!=='object') return;
+  let playerState=null;
+  if(data.event==='onStateChange'&&typeof data.info==='number') playerState=data.info;
+  else if(data.event==='infoDelivery'&&data.info&&typeof data.info.playerState==='number') playerState=data.info.playerState;
+  if(playerState===1||playerState===3) setVideoPlaying(iframe,true,true);
+  else if(playerState===0||playerState===2||playerState===5||playerState===-1) setVideoPlaying(iframe,false,true);
+}
+function installVideoMessageListener(){
+  if(videoMessageListenerInstalled) return;
+  videoMessageListenerInstalled=true;
+  window.addEventListener('message',handleVideoMessage);
+  document.addEventListener('visibilitychange',()=>{
+    /* Hidden tab or minimised window is not watching, even if the
+       audio continues: idle time runs from the moment it hid.
+       Coming back to a playing video counts as activity again. */
+    if(document.hidden) markPinActivity();
+    else if(videoPlaybackSuspendsPinLock()) markPinActivity();
+  });
+}
 function videoCardHtml(key){
   const video=CONTEXT_VIDEOS[key];
   if(!video) return '';
@@ -565,22 +654,36 @@ function videoCardHtml(key){
     '<p>'+esc(video.why)+'</p>'+
     '<blockquote>“'+esc(video.quote)+'”<cite>'+esc(video.quoteSource)+'</cite></blockquote>'+
     '<div class="video-frame" data-video-frame="'+esc(video.id)+'">'+
-      '<button class="btn primary" type="button" data-load-video="'+esc(video.id)+'" data-video-title="'+esc(video.title)+'">Play video here</button>'+
+      '<button class="btn primary" type="button" data-load-video="'+esc(video.id)+'" data-video-title="'+esc(video.title)+'" data-video-duration="'+esc(video.duration)+'">Play video here</button>'+
       '<a class="btn secondary" href="https://www.youtube.com/watch?v='+esc(video.id)+'" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>'+
     '</div>'+
     '<p class="muted video-note">Video loads from YouTube only when you press play. Your writing stays on this device.</p>'+
   '</section>';
 }
 function bindVideoCards(){
+  installVideoMessageListener();
   document.querySelectorAll('[data-load-video]').forEach(button=>{
     button.onclick=()=>{
       const frame=button.closest('[data-video-frame]');
       if(!frame) return;
       const id=button.dataset.loadVideo;
-      frame.innerHTML='<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" title="'+esc(button.dataset.videoTitle||'Context video')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+      const origin=/^https?:$/.test(location.protocol)?'&origin='+encodeURIComponent(location.origin):'';
+      frame.innerHTML='<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0&enablejsapi=1'+origin+'" title="'+esc(button.dataset.videoTitle||'Context video')+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+      const iframe=frame.querySelector('iframe');
+      if(!iframe) return;
+      const durationMs=videoDurationMs(button.dataset.videoDuration)||10*60*1000;
+      activeVideoFrames.set(iframe,{playing:true,apiConfirmed:false,durationMs,assumedUntil:Date.now()+durationMs+60000});
+      markPinActivity();
+      iframe.addEventListener('load',()=>{
+        try{
+          iframe.contentWindow.postMessage(JSON.stringify({event:'listening',id:id}),'https://www.youtube-nocookie.com');
+          iframe.contentWindow.postMessage(JSON.stringify({event:'command',func:'addEventListener',args:['onStateChange']}),'https://www.youtube-nocookie.com');
+        }catch(e){}
+      });
     };
   });
 }
+window.WriteRaftVideoLock={suspendsPinLock:videoPlaybackSuspendsPinLock,frames:activeVideoFrames,setPlaying:setVideoPlaying,durationMs:videoDurationMs};
 
 function steps(){
   const list=[];
@@ -1901,6 +2004,7 @@ function updatePinUi(){
 }
 function lockApp(){
   if(!pinEnabled()||pinLocked) return;
+  pauseAllVideos();
   const active=document.activeElement;
   pinSavedCaret=active&&active.id?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;
   pinLocked=true;
@@ -1979,7 +2083,11 @@ function initPinLock(){
     playSound('error');
   };
   ['pointerdown','keydown','touchstart','wheel'].forEach(name=>document.addEventListener(name,()=>{ if(!pinLocked) pinLastActivity=Date.now(); },{passive:true,capture:true}));
-  setInterval(()=>{ if(pinEnabled()&&!pinLocked&&Date.now()-pinLastActivity>=PIN_IDLE_MS) lockApp(); },1000);
+  setInterval(()=>{
+    if(!pinEnabled()||pinLocked) return;
+    if(videoPlaybackSuspendsPinLock()){ pinLastActivity=Date.now(); return; }
+    if(Date.now()-pinLastActivity>=PIN_IDLE_MS) lockApp();
+  },1000);
   if(pinEnabled()) lockApp();
 }
 

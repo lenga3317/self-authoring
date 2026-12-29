@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WriteRaft</title>
-<link rel="icon" href="assets/icon.png?v=1.1.11" type="image/png">
+<link rel="icon" href="assets/icon.png?v=1.1.13" type="image/png">
 <meta name="theme-color" content="#f4f6f8">
 <meta name="color-scheme" content="light dark">
-<meta name="app-version" content="1.1.11">
+<meta name="app-version" content="1.1.13">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -42,7 +42,7 @@
   if(meta) meta.setAttribute('content',bg[resolved][theme]);
 })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=1.1.11">
+<link rel="stylesheet" href="css/style.css?v=1.1.13">
 </head>
 <body>
 <a class="skip-link" href="#stepCard">Skip to writing</a>
@@ -224,7 +224,7 @@
   <section class="pin-card pin-settings-card">
     <div class="search-head"><h2 id="pinSettingsTitle">PIN lock</h2><button id="pinSettingsClose" class="btn ghost" type="button">Close</button></div>
     <p id="pinStatus" role="status"></p>
-    <p>Optional screen lock. Off until you set a PIN. When on, the app locks on reopen and after 5 minutes without activity. This does not encrypt your writing.</p>
+    <p>Optional screen lock. Off until you set a PIN. When on, the app locks on reopen and after 5 minutes without activity, except while a context video is playing. This does not encrypt your writing.</p>
     <form id="pinSettingsForm">
       <div id="pinCurrentWrap" hidden><label for="pinCurrentInput">Current PIN</label><input id="pinCurrentInput" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6"></div>
       <label for="pinNewInput" id="pinNewLabel">New PIN, 4 to 6 digits</label>
@@ -247,6 +247,6 @@
 <div id="achievementBanner" class="achievement-banner" role="status" aria-live="polite" hidden></div>
 <div id="undoToast" class="undo-toast" role="status" aria-live="polite" hidden><span id="undoText"></span><button id="undoBtn" class="btn primary" type="button">Undo</button><button id="undoDismiss" class="btn ghost" type="button">Dismiss</button></div>
 <input id="importFile" type="file" accept="application/json" hidden>
-<script src="js/app.js?v=1.1.11"></script>
+<script src="js/app.js?v=1.1.13"></script>
 </body>
 </html>
